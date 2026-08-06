@@ -44,6 +44,10 @@ CI runs `check:generated` and fails on drift. Never hand-edit generated files.
 - The server source lives in the kumori monorepo (`apps/mcp`); this repo is
   distribution only — no product runtime surface.
 
+## Platform posture
+
+Tooling-only companion repo; no product runtime surface.
+
 ## Companion plugin profile
 
 This repo intentionally uses the `agent-plugin-companion` profile rather than
