@@ -4,6 +4,9 @@
 		"name": "creative-int",
 		"email": "hello@kumori.camera"
 	},
+	"metadata": {
+		"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts."
+	},
 	"plugins": [
 		{
 			"name": "kumori",

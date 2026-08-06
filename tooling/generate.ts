@@ -199,6 +199,7 @@ const files: Record<string, string> = {
 	".claude-plugin/marketplace.json": json({
 		name: kumori.name,
 		owner: author,
+		metadata: { description: kumori.shortDescription },
 		plugins: [
 			{
 				name: kumori.name,
