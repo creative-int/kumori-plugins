@@ -1,0 +1,21 @@
+{
+	"name": "kumori",
+	"interface": {
+		"displayName": "kumori"
+	},
+	"plugins": [
+		{
+			"name": "kumori",
+			"source": {
+				"source": "url",
+				"url": "https://github.com/creative-int/kumori-plugins.git",
+				"ref": "main"
+			},
+			"policy": {
+				"installation": "AVAILABLE",
+				"authentication": "ON_INSTALL"
+			},
+			"category": "Productivity"
+		}
+	]
+}

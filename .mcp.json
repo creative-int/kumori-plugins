@@ -1,0 +1,9 @@
+{
+	"mcpServers": {
+		"kumori": {
+			"type": "http",
+			"url": "https://mcp.kumori.camera/",
+			"transport": "streamable-http"
+		}
+	}
+}

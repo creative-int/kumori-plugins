@@ -1,0 +1,42 @@
+{
+	"name": "kumori",
+	"version": "0.1.0",
+	"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
+	"author": {
+		"name": "creative-int",
+		"email": "hello@kumori.camera"
+	},
+	"homepage": "https://kumori.camera",
+	"repository": "https://github.com/creative-int/kumori-plugins.git",
+	"license": "MIT",
+	"keywords": [
+		"kumori",
+		"mcp",
+		"stickers",
+		"image-transformation",
+		"die-cut",
+		"camera",
+		"ai"
+	],
+	"skills": "./skills",
+	"mcpServers": "./.mcp.json",
+	"interface": {
+		"displayName": "kumori",
+		"shortDescription": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
+		"longDescription": "kumori is a sticker agent: image + style in, die-cut sticker out. The remote MCP server exposes the full loop — session context and credits (kumori_get_info), the live style catalog (kumori_list_filters), image intake for URLs, base64, and large uploads (kumori_prepare_upload), generation (kumori_generate_image), and progress polling with a shareable result page (kumori_check_generation). There is no prompt anywhere in the grammar: the photo is the subject and the style is the only creative decision. The bundled skill teaches agents the mechanical loop.",
+		"developerName": "creative-int",
+		"category": "Productivity",
+		"capabilities": [
+			"Remote MCP",
+			"Image transformation",
+			"Stickers"
+		],
+		"websiteURL": "https://kumori.camera",
+		"defaultPrompt": [
+			"Turn this photo into a kumori sticker.",
+			"List the kumori styles and pick one for this image.",
+			"Check how many kumori credits I have left."
+		],
+		"logo": "./assets/logo.png"
+	}
+}

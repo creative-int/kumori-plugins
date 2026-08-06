@@ -1,0 +1,23 @@
+{
+	"$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+	"name": "kumori",
+	"version": "0.1.0",
+	"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
+	"author": {
+		"name": "creative-int",
+		"email": "hello@kumori.camera",
+		"url": "https://kumori.camera"
+	},
+	"homepage": "https://kumori.camera",
+	"repository": "https://github.com/creative-int/kumori-plugins",
+	"license": "MIT",
+	"keywords": [
+		"kumori",
+		"mcp",
+		"stickers",
+		"image-transformation",
+		"die-cut",
+		"camera",
+		"ai"
+	]
+}

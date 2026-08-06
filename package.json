@@ -1,0 +1,71 @@
+{
+	"name": "@creative-int/kumori-plugins",
+	"version": "0.1.0",
+	"private": true,
+	"repoProfile": "agent-plugin-companion",
+	"companionOf": "kumori",
+	"creativeInt": {
+		"repoProfile": "agent-plugin-companion",
+		"companionOf": "kumori",
+		"workspaceLint": {
+			"allowedRootEntries": [
+				"clients",
+				"kumori.config.ts",
+				"mcp.json",
+				"plugin.json",
+				"schemas"
+			]
+		}
+	},
+	"description": "kumori MCP setup for Agent Plugins 1.0.0 clients, Codex, Claude Code, Cursor, Windsurf, VS Code, and generic Streamable HTTP clients, plus the portable kumori sticker skill.",
+	"keywords": [
+		"kumori",
+		"mcp",
+		"stickers",
+		"image-transformation",
+		"die-cut",
+		"agent-plugins"
+	],
+	"homepage": "https://kumori.camera",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/creative-int/kumori-plugins.git"
+	},
+	"type": "module",
+	"files": [
+		".claude-plugin",
+		".codex-plugin",
+		".cursor-plugin",
+		".mcp.json",
+		"plugin.json",
+		"mcp.json",
+		"server.json",
+		"LICENSE",
+		"README.md",
+		"assets/logo.png",
+		"clients",
+		"schemas",
+		"skills",
+		"kumori.config.ts"
+	],
+	"scripts": {
+		"generate": "node tooling/generate.ts",
+		"check:generated": "node tooling/generate.ts --check",
+		"typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
+		"build": "pnpm run typecheck",
+		"test": "node --test test/*.test.ts",
+		"help": "node tooling/generate.ts --help && node tooling/smoke.ts --help",
+		"smoke": "node tooling/smoke.ts",
+		"verify": "pnpm run check:generated && pnpm run typecheck && pnpm run test && pnpm run help && pnpm run smoke"
+	},
+	"devDependencies": {
+		"@types/node": "^22.15.0",
+		"typescript": "^5.9.3"
+	},
+	"packageManager": "pnpm@10.28.2",
+	"engines": {
+		"node": ">=22 <23",
+		"pnpm": ">=10.28.2"
+	}
+}

@@ -1,0 +1,58 @@
+{
+	"name": "kumori",
+	"owner": {
+		"name": "creative-int",
+		"email": "hello@kumori.camera"
+	},
+	"metadata": {
+		"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
+		"repoProfile": "agent-plugin-companion",
+		"companionOf": "kumori",
+		"grammar": "image + style in → sticker out. No prompts.",
+		"tools": [
+			{
+				"name": "kumori_get_info",
+				"description": "Session context: the user's credit balance, generation stats, and a compact style catalog. Call this first."
+			},
+			{
+				"name": "kumori_list_filters",
+				"description": "The live style catalog — slugs, names, and descriptions. The slug feeds kumori_generate_image."
+			},
+			{
+				"name": "kumori_prepare_upload",
+				"description": "Pre-signed upload URL for large local images (>4MB): PUT the bytes, then generate with input_key."
+			},
+			{
+				"name": "kumori_generate_image",
+				"description": "Transform one image with one style. Exactly one image source (URL, base64, or upload key) plus a filter slug. No prompt."
+			},
+			{
+				"name": "kumori_check_generation",
+				"description": "Poll a generation: status, progress, image_url, and share_url (the public share page) when complete."
+			}
+		],
+		"oauthScopes": [
+			"generate",
+			"read"
+		],
+		"skills": [
+			{
+				"name": "kumori-stickers",
+				"description": "The mechanical sticker loop: get an image in, pick one style, generate, poll, deliver the file plus the share link."
+			}
+		],
+		"auth": "Remote MCP endpoint at https://mcp.kumori.camera/. Auth is client-owned OAuth against the user's kumori account; authorization is requested on first protected call and credentials never live in this repository.",
+		"mcp": {
+			"id": "kumori",
+			"url": "https://mcp.kumori.camera/",
+			"transport": "streamable-http"
+		}
+	},
+	"plugins": [
+		{
+			"name": "kumori",
+			"source": ".",
+			"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts."
+		}
+	]
+}
