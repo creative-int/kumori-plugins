@@ -1,0 +1,241 @@
+{
+	"commit": "1065a86",
+	"entries": [
+		{
+			"glob": "kumori.config.ts",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-001",
+				"KUMORI-PLUGINS-003",
+				"KUMORI-PLUGINS-038",
+				"KUMORI-PLUGINS-033",
+				"KUMORI-PLUGINS-050"
+			]
+		},
+		{
+			"glob": "tooling/generate.ts",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-018",
+				"KUMORI-PLUGINS-035",
+				"KUMORI-PLUGINS-044",
+				"KUMORI-PLUGINS-038"
+			]
+		},
+		{
+			"glob": "tooling/smoke.ts",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-018",
+				"KUMORI-PLUGINS-016",
+				"KUMORI-PLUGINS-030",
+				"KUMORI-PLUGINS-031"
+			]
+		},
+		{
+			"glob": "test/kumori.test.ts",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-001",
+				"KUMORI-PLUGINS-007",
+				"KUMORI-PLUGINS-018"
+			]
+		},
+		{
+			"glob": "{tsconfig.json,test/tsconfig.json,.nvmrc}",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-048"
+			]
+		},
+		{
+			"glob": "package.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-048",
+				"KUMORI-PLUGINS-059",
+				"KUMORI-PLUGINS-036"
+			]
+		},
+		{
+			"glob": "pnpm-lock.yaml",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "sampled",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-048"
+			],
+			"note": "The resolved packages were listed and audited; hashes were left to pnpm, which checks them at install."
+		},
+		{
+			"glob": "skills/kumori-stickers/SKILL.md",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-003",
+				"KUMORI-PLUGINS-004",
+				"KUMORI-PLUGINS-005",
+				"KUMORI-PLUGINS-020",
+				"KUMORI-PLUGINS-023",
+				"KUMORI-PLUGINS-024",
+				"KUMORI-PLUGINS-025",
+				"KUMORI-PLUGINS-026",
+				"KUMORI-PLUGINS-027",
+				"KUMORI-PLUGINS-028"
+			]
+		},
+		{
+			"glob": "README.md",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-014",
+				"KUMORI-PLUGINS-010",
+				"KUMORI-PLUGINS-011",
+				"KUMORI-PLUGINS-056",
+				"KUMORI-PLUGINS-032"
+			]
+		},
+		{
+			"glob": "{AGENTS.md,CLAUDE.md}",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-052",
+				"KUMORI-PLUGINS-006"
+			]
+		},
+		{
+			"glob": ".github/workflows/verify.yml",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-054",
+				"KUMORI-PLUGINS-036",
+				"KUMORI-PLUGINS-053"
+			]
+		},
+		{
+			"glob": ".gitignore",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "clean",
+			"items": []
+		},
+		{
+			"glob": "LICENSE",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "sampled",
+			"verdict": "clean",
+			"items": [],
+			"note": "Compared with the standard MIT text and with the licence fields in the manifests."
+		},
+		{
+			"glob": "assets/logo.png",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "binary",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-047",
+				"KUMORI-PLUGINS-034"
+			]
+		},
+		{
+			"glob": "schemas/1.0.0/*.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-016",
+				"KUMORI-PLUGINS-049"
+			]
+		},
+		{
+			"glob": "{plugin.json,mcp.json,.mcp.json}",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-001",
+				"KUMORI-PLUGINS-021"
+			]
+		},
+		{
+			"glob": "server.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-015"
+			]
+		},
+		{
+			"glob": ".claude-plugin/*.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-021",
+				"KUMORI-PLUGINS-044",
+				"KUMORI-PLUGINS-013"
+			]
+		},
+		{
+			"glob": ".codex-plugin/plugin.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-013",
+				"KUMORI-PLUGINS-050"
+			]
+		},
+		{
+			"glob": ".cursor-plugin/*.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-044"
+			]
+		},
+		{
+			"glob": ".agents/plugins/marketplace.json",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-042"
+			]
+		},
+		{
+			"glob": "clients/**",
+			"reader": "two readers with different questions, then a cross-check by a third",
+			"depth": "generated",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-001",
+				"KUMORI-PLUGINS-006",
+				"KUMORI-PLUGINS-011",
+				"KUMORI-PLUGINS-012",
+				"KUMORI-PLUGINS-039"
+			]
+		}
+	]
+}
