@@ -42,3 +42,12 @@ test("every kumori MCP address in the tree is the configured one", () => {
 	assert.deepEqual(wrong, []);
 	assert.ok(seen >= 15, `only ${seen} addresses found, so the scan is broken`);
 });
+
+test("no text for people names a local address", () => {
+	const local = /https?:\/\/(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1\])[^\s"'`]*/g;
+	const wrong = trackedText()
+		// Tools and tests may talk to a server on this machine.
+		.filter(({ rel }) => !/^(?:tooling|test)\//.test(rel))
+		.flatMap(({ rel, text }) => [...text.matchAll(local)].map(([hit]) => `${rel}: ${hit}`));
+	assert.deepEqual(wrong, []);
+});
