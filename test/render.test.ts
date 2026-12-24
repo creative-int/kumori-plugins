@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { kumori } from "../kumori.config.ts";
 import { render } from "../tooling/render.ts";
 import { generate, readSources } from "../tooling/repo.ts";
-import { copyTree, ROOT, read, snapshot, swap } from "./support/tree.ts";
+import { copyTree, linkModules, ROOT, read, snapshot, swap } from "./support/tree.ts";
 
 const sources = readSources(ROOT);
 
@@ -26,6 +26,7 @@ test("the generator writes exactly these files", () => {
 		"plugins/kumori/LICENSE",
 		"plugins/kumori/mcp.json",
 		"plugins/kumori/plugin.json",
+		"plugins/kumori/skills/kumori-stickers/agents/openai.yaml",
 		"server.json",
 	]);
 });
@@ -57,6 +58,7 @@ test("dollar signs reach the README unchanged", () => {
 
 test("loading the modules writes nothing", async (t) => {
 	const root = copyTree(t);
+	linkModules(root);
 	swap(root, "server.json", kumori.version, "0.0.0");
 	await import(join(root, "tooling/render.ts"));
 	await import(join(root, "tooling/repo.ts"));

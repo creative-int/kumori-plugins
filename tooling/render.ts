@@ -2,6 +2,7 @@
  * Renders every generated file from the config. Pure: nothing here reads or
  * writes the disk, so a mistake shows up before the first file is touched.
  */
+import { stringify } from "yaml";
 import type { ConnectClientId, KumoriConfig } from "../kumori.config.ts";
 
 /** The folder people install. Everything else in this repository stays here. */
@@ -146,6 +147,23 @@ export function render(
 			remotes: [{ type: "streamable-http", url }],
 		}),
 	};
+	for (const skill of config.skills) {
+		// Someone can install the skill without the plugin. Codex then offers
+		// to add the server the skill needs.
+		files[`${PLUGIN}/skills/${skill}/agents/openai.yaml`] = stringify({
+			dependencies: {
+				tools: [
+					{
+						type: "mcp",
+						value: id,
+						description: `${config.displayName} MCP server`,
+						transport: "streamable_http",
+						url,
+					},
+				],
+			},
+		});
+	}
 	for (const client of config.connectClients) {
 		files[`clients/${client.id}/${clientFilename(client.id)}`] =
 			`${client.value}\n`;

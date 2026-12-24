@@ -198,6 +198,22 @@ function checkServers({ config, setup }: Repo): Problem[] {
 			["claude", "mcp", "add", "--scope", "user", "--transport", "http", id, url],
 		],
 	};
+	for (const skill of config.skills) {
+		expected[`${PLUGIN}/skills/${skill}/agents/openai.yaml`] = [
+			"dependencies",
+			{
+				tools: [
+					{
+						type: "mcp",
+						value: id,
+						description: `${config.displayName} MCP server`,
+						transport: "streamable_http",
+						url,
+					},
+				],
+			},
+		];
+	}
 	return setup.flatMap(({ file, value }) => {
 		if (!(file in expected)) return [];
 		const [key, entry] = expected[file];

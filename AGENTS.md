@@ -12,7 +12,7 @@ the subject; the style slug is the only creative decision.
 ## The one repo rule: generate, don't hand-edit
 
 `kumori.config.ts` is the single source of truth. Everything in
-`plugins/kumori/` except `skills/` and `assets/`, the three catalogs
+`plugins/kumori/` except `SKILL.md` and `assets/`, the three catalogs
 (`.claude-plugin/`, `.agents/plugins/` and `.cursor-plugin/`), `server.json`,
 `clients/*`, and the README `AUTO-GENERATED` blocks are emitted by
 `tooling/generate.ts`:

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { rmSync, symlinkSync } from "node:fs";
 import { extname, join } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
 import { type KumoriConfig, kumori } from "../kumori.config.ts";
 import { checkRepo } from "../tooling/check.ts";
 import { PLUGIN } from "../tooling/render.ts";
@@ -384,22 +385,24 @@ test("a credential field is refused in every setup file", (t) => {
 		"-u name:word",
 		'"$KUMORI"',
 	];
-	const added: Record<string, string[]> = {
-		".sh": options.map((option) => `true ${option}`),
-		".toml": fields.map(([name, value]) =>
-			typeof value === "string"
-				? `${name} = ${JSON.stringify(value)}`
-				: `[mcp_servers.kumori.${name}]\n"X-Client" = "one"`,
-		),
+	// JSON is also valid YAML, so one parser and one writer do for both.
+	const inFields = (text: string) =>
+		fields.map(([name, value]) => JSON.stringify(withField(parse(text), name, value)));
+	const broken: Record<string, (text: string) => string[]> = {
+		".json": inFields,
+		".yaml": inFields,
+		".toml": (text) =>
+			fields.map(([name, value]) =>
+				typeof value === "string"
+					? `${text}${name} = ${JSON.stringify(value)}\n`
+					: `${text}[mcp_servers.kumori.${name}]\n"X-Client" = "one"\n`,
+			),
+		".sh": (text) => options.map((option) => `${text}true ${option}\n`),
 	};
 	const root = copyTree(t);
 	for (const file of setupFiles) {
 		const before = read(root, file);
-		const broken =
-			extname(file) === ".json"
-				? fields.map(([name, value]) => JSON.stringify(withField(JSON.parse(before), name, value)))
-				: added[extname(file)].map((line) => `${before}${line}\n`);
-		for (const text of broken) {
+		for (const text of broken[extname(file)](before)) {
 			put(root, file, text);
 			assert.ok(problems(root).includes(`credential ${file}`), `${file} takes ${text}`);
 		}
