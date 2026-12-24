@@ -90,12 +90,20 @@ export interface KumoriConfig {
 	connectClients: ConnectClient[];
 }
 
-const MCP_URL = "https://mcp.kumori.camera/";
+/**
+ * The address clients connect to. OAuth clients compare it with the `resource`
+ * in the server's metadata and refuse to sign in when the two differ, so this
+ * is the `/mcp` address and not the root. The metadata itself lives at the
+ * origin.
+ */
+const MCP_URL = "https://mcp.kumori.camera/mcp";
+const METADATA_URL = new URL("/.well-known/oauth-protected-resource", MCP_URL)
+	.href;
 
 export const kumori = {
 	name: "kumori",
 	displayName: "kumori",
-	version: "0.1.0",
+	version: "0.1.1",
 	tagline: "your camera roll, reimagined",
 	shortDescription:
 		"Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
@@ -167,7 +175,7 @@ export const kumori = {
 		},
 	],
 	auth: {
-		note: "Remote MCP endpoint at https://mcp.kumori.camera/. Auth is client-owned OAuth against the user's kumori account; authorization is requested on first protected call and credentials never live in this repository.",
+		note: `Remote MCP endpoint at ${MCP_URL}. Auth is client-owned OAuth against the user's kumori account; authorization is requested on first protected call and credentials never live in this repository.`,
 	},
 	skills: [
 		{
@@ -211,7 +219,7 @@ export const kumori = {
 			id: "generic",
 			label: "Any Streamable HTTP client",
 			detail: "any MCP client that speaks Streamable HTTP with OAuth",
-			value: `# The endpoint requires OAuth end to end - even initialize answers 401\n# until the client authorizes. Probe the server and its OAuth metadata:\ncurl --fail-with-body --silent --show-error '${MCP_URL}'\ncurl --fail-with-body --silent --show-error '${MCP_URL}.well-known/oauth-protected-resource'`,
+			value: `# The endpoint requires OAuth end to end - even initialize answers 401\n# until the client authorizes. Probe the server and its OAuth metadata:\ncurl --fail-with-body --silent --show-error '${MCP_URL}'\ncurl --fail-with-body --silent --show-error '${METADATA_URL}'`,
 		},
 	],
 } satisfies KumoriConfig;

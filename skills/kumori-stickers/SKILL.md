@@ -9,7 +9,7 @@ kumori turns a photo into a die-cut sticker. The grammar is fixed:
 **image + style in → sticker out.** There is no prompt anywhere in the flow.
 The image is the subject; the style is the only creative decision.
 
-Connect to the kumori MCP server at `https://mcp.kumori.camera/`.
+Connect to the kumori MCP server at `https://mcp.kumori.camera/mcp`.
 
 ## The loop
 
