@@ -38,6 +38,7 @@ const RULES = [
 	checkInventory,
 	checkSchemas,
 	checkVendored,
+	checkFacts,
 	checkServers,
 	checkAddresses,
 	checkCredentials,
@@ -173,6 +174,50 @@ function checkVendored({ files, texts }: Repo): Problem[] {
 		}
 	}
 	return problems;
+}
+
+/** One name, one version and one folder, in every manifest and every catalog. */
+function checkFacts({ config, setup }: Repo): Problem[] {
+	const { name, version } = config;
+	const plugin = {
+		name,
+		version,
+		description: config.shortDescription,
+		homepage: config.homepage,
+		repository: config.repository,
+		license: config.license,
+		keywords: config.keywords,
+	};
+	const clientPlugin = { ...plugin, skills: "./skills" };
+	const folder = `./${PLUGIN}`;
+	const { registry } = config;
+	const expected: Record<string, Record<string, unknown>> = {
+		[`${PLUGIN}/plugin.json`]: plugin,
+		[`${PLUGIN}/.claude-plugin/plugin.json`]: clientPlugin,
+		[`${PLUGIN}/.codex-plugin/plugin.json`]: clientPlugin,
+		[`${PLUGIN}/.cursor-plugin/plugin.json`]: clientPlugin,
+		"server.json": { name: registry.name, version, description: registry.description },
+		".claude-plugin/marketplace.json": { name, plugins: [{ name, source: folder }] },
+		".cursor-plugin/marketplace.json": { name, plugins: [{ name, source: folder }] },
+		".agents/plugins/marketplace.json": {
+			name,
+			plugins: [{ name, source: { source: "local", path: folder } }],
+		},
+	};
+	return setup.flatMap(({ file, value }) =>
+		Object.entries(expected[file] ?? {}).flatMap(([field, wanted]) => {
+			const actual = field === "plugins" ? namesAndSources(value.plugins) : value[field];
+			return isDeepStrictEqual(actual, wanted)
+				? []
+				: [{ file, rule: "facts", message: `${field} must be ${JSON.stringify(wanted)}` }];
+		}),
+	);
+}
+
+/** The two fields of each catalog entry that decide what is installed. */
+function namesAndSources(entries: unknown): unknown {
+	if (!Array.isArray(entries)) return entries;
+	return entries.map((entry) => ({ name: entry?.name, source: entry?.source }));
 }
 
 /**

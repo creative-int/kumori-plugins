@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { copyTree, linkModules, put, read, run, snapshot, swap } from "./support/tree.ts";
+import { parse } from "yaml";
+import { copyTree, linkModules, put, read, ROOT, run, snapshot, swap } from "./support/tree.ts";
 
 const COMMANDS = ["tooling/generate.ts", "tooling/smoke.ts"];
 
@@ -66,4 +67,13 @@ test("generate never deletes a file it did not write", (t) => {
 	assert.equal(status, 1);
 	for (const path of strangers) assert.ok(output.includes(path), output);
 	assert.deepEqual(snapshot(root), before);
+});
+
+test("the workflow runs every gate and may only read", () => {
+	const workflow = parse(read(ROOT, ".github/workflows/verify.yml"));
+	assert.deepEqual(workflow.permissions, { contents: "read" });
+	const steps = workflow.jobs.verify.steps.map((step: { run?: string }) => step.run);
+	for (const gate of JSON.parse(read(ROOT, "package.json")).scripts.verify.split(" && ")) {
+		assert.ok(steps.includes(gate), `the workflow does not run ${gate}`);
+	}
 });

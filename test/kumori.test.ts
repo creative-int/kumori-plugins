@@ -26,6 +26,20 @@ test("config mirrors the deployed five-tool worker surface", () => {
 	);
 });
 
+test("the sign-in asks for the two scopes the server grants", () => {
+	assert.deepEqual(kumori.oauthScopes, ["generate", "read"]);
+});
+
+test("the skill tells an agent how to spend and what to leave alone", () => {
+	const skill = readFileSync(
+		join(ROOT, "plugins/kumori/skills/kumori-stickers/SKILL.md"),
+		"utf8",
+	).replace(/\s+/g, " ");
+	assert.match(skill, /failed generations refund/i);
+	assert.match(skill, /do not retry/i);
+	assert.match(skill, /never collect[^.]* credentials/i);
+});
+
 test("the grammar is stated, not prompted", () => {
 	const skill = readFileSync(
 		join(ROOT, "plugins/kumori/skills/kumori-stickers/SKILL.md"),

@@ -191,6 +191,53 @@ const rows: Row[] = [
 	},
 
 	{
+		name: "a manifest with another version than the rest",
+		edit: replace(`${PLUGIN}/.cursor-plugin/plugin.json`, kumori.version, "9.9.9"),
+		file: `${PLUGIN}/.cursor-plugin/plugin.json`,
+		rule: "facts",
+	},
+	{
+		name: "a manifest that does not name its skills",
+		edit: replace(`${PLUGIN}/.claude-plugin/plugin.json`, "./skills", "./tricks"),
+		file: `${PLUGIN}/.claude-plugin/plugin.json`,
+		rule: "facts",
+	},
+	{
+		name: "a registry entry with another version",
+		edit: replace("server.json", `"version": "${kumori.version}"`, '"version": "9.9.9"'),
+		file: "server.json",
+		rule: "facts",
+	},
+	{
+		name: "a catalog that installs another folder",
+		edit: replace(".claude-plugin/marketplace.json", `./${PLUGIN}`, "./"),
+		file: ".claude-plugin/marketplace.json",
+		rule: "facts",
+	},
+	{
+		name: "a catalog that installs something from the network",
+		edit: (root) => {
+			const path = ".agents/plugins/marketplace.json";
+			const catalog = JSON.parse(read(root, path));
+			catalog.plugins[0].source = { source: "url", url: kumori.repository };
+			put(root, path, JSON.stringify(catalog));
+		},
+		file: ".agents/plugins/marketplace.json",
+		rule: "facts",
+	},
+	{
+		name: "a catalog that calls the plugin something else",
+		edit: (root) => {
+			const path = ".cursor-plugin/marketplace.json";
+			const catalog = JSON.parse(read(root, path));
+			catalog.plugins[0].name = "other";
+			put(root, path, JSON.stringify(catalog));
+		},
+		file: ".cursor-plugin/marketplace.json",
+		rule: "facts",
+	},
+
+	{
 		name: "VS Code's file under the key of other clients",
 		config: client("vscode", '"servers"', '"mcpServers"'),
 		file: "clients/vscode/mcp.json",
