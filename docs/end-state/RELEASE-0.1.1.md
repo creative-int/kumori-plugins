@@ -11,7 +11,7 @@ Open <https://mcp.kumori.camera/.well-known/oauth-protected-resource> and read t
 | It says | Do this |
 |---|---|
 | `https://mcp.kumori.camera/mcp` | Release. This is what the fix is for. |
-| `https://mcp.kumori.camera` or `https://mcp.kumori.camera/` | Release. Sign-in at the old address works in that case too, and Claude Code, Codex and the official client library also accept `/mcp`. All three were tried with this answer. |
+| `https://mcp.kumori.camera` or `https://mcp.kumori.camera/` | Release. Sign-in at the old address works in that case too, and Claude Code, Codex and the official client library also accept `/mcp`. All three were tried with the form that ends in a slash, and the library reads both forms as the same address. |
 | Another address, an error, or no page | Do not release. Something is different from what was tested. Send the page's text to whoever maintains this repo. |
 
 ## 2. Put three commits on main
