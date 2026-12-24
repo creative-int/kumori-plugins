@@ -2,10 +2,10 @@
  * Canonical source of truth for every kumori install adapter.
  *
  * Product metadata in, every manifest out. Run `pnpm generate` to emit the
- * portable Agent Plugins 1.0.0 files (`plugin.json`, `mcp.json`), the
- * client-native fan-out (`.mcp.json`, Claude Code / Codex / Cursor plugin
- * manifests, per-client setup snippets), MCP Registry `server.json`, and the
- * README install block. Never hand-edit generated files.
+ * plugin's manifests in `plugins/kumori/` (portable, Claude Code, Codex and
+ * Cursor), the three catalogs that point to it, the setup files in `clients/`,
+ * `server.json` for the MCP Registry, and the README install block. Never
+ * hand-edit generated files.
  *
  * The one product rule that shapes all copy in this file: kumori is always
  * image + style in → sticker out. There is no prompt anywhere in the grammar.
@@ -54,7 +54,7 @@ export interface KumoriConfig {
 	logo: string;
 	mcp: {
 		id: "kumori";
-		/** Client-native `.mcp.json` type. */
+		/** What Claude Code and Cursor call the transport. */
 		type: "http";
 		url: string;
 		transport: "streamable-http";
@@ -67,13 +67,9 @@ export interface KumoriConfig {
 	registryName: string;
 	oauthScopes: string[];
 	codex: {
-		marketplace: {
-			source: "url";
-			ref: "main";
-			policy: {
-				installation: "AVAILABLE";
-				authentication: "ON_INSTALL";
-			};
+		policy: {
+			installation: "AVAILABLE";
+			authentication: "ON_INSTALL";
 		};
 	};
 	tools: Array<{
@@ -103,7 +99,7 @@ const METADATA_URL = new URL("/.well-known/oauth-protected-resource", MCP_URL)
 export const kumori = {
 	name: "kumori",
 	displayName: "kumori",
-	version: "0.1.1",
+	version: "0.2.0",
 	tagline: "your camera roll, reimagined",
 	shortDescription:
 		"Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
@@ -138,13 +134,9 @@ export const kumori = {
 	registryName: "io.github.creative-int/kumori",
 	oauthScopes: ["generate", "read"],
 	codex: {
-		marketplace: {
-			source: "url",
-			ref: "main",
-			policy: {
-				installation: "AVAILABLE",
-				authentication: "ON_INSTALL",
-			},
+		policy: {
+			installation: "AVAILABLE",
+			authentication: "ON_INSTALL",
 		},
 	},
 	tools: [

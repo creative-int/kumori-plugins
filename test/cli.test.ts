@@ -50,7 +50,7 @@ test("the commands fail when the check finds a problem", (t) => {
 	assert.ok(failing().includes("check:generated"), "a hand edit passes pnpm verify");
 	run(root, "tooling/generate.ts");
 	assert.deepEqual(failing(), []);
-	const skill = "skills/kumori-stickers/SKILL.md";
+	const skill = "plugins/kumori/skills/kumori-stickers/SKILL.md";
 	swap(root, skill, "name: kumori-stickers", "name: something-else");
 	assert.deepEqual(failing(), ["smoke"], "a broken skill passes pnpm verify");
 });

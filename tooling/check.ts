@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { KumoriConfig } from "../kumori.config.ts";
+import { PLUGIN } from "./render.ts";
 
 export interface Problem {
 	file: string;
@@ -46,7 +47,7 @@ function readJson(root: string, rel: string): Record<string, unknown> {
 
 /** plugin.json must satisfy the closed manifest schema (spec §5). */
 function checkPortablePluginManifest(root: string, config: KumoriConfig) {
-	const manifest = readJson(root, "plugin.json");
+	const manifest = readJson(root, `${PLUGIN}/plugin.json`);
 	const allowed = [
 		"$schema",
 		"name",
@@ -106,7 +107,7 @@ function checkPortablePluginManifest(root: string, config: KumoriConfig) {
 
 /** mcp.json must satisfy the closed MCP configuration schema (spec §7.2.1). */
 function checkPortableMcpConfig(root: string, config: KumoriConfig) {
-	const mcp = readJson(root, "mcp.json");
+	const mcp = readJson(root, `${PLUGIN}/mcp.json`);
 	assert(
 		JSON.stringify(Object.keys(mcp).sort()) ===
 			JSON.stringify(["$schema", "mcpServers"]),
@@ -158,28 +159,25 @@ function checkVendoredSchemas(root: string, config: KumoriConfig) {
 	);
 }
 
-/** Client-native manifests must agree with the config. */
+/** Every manifest agrees with the config and leads to the one server. */
 function checkClientManifests(root: string, config: KumoriConfig) {
-	for (const rel of [
-		".claude-plugin/plugin.json",
-		".codex-plugin/plugin.json",
-		".cursor-plugin/plugin.json",
-	]) {
+	const own = { [config.mcp.id]: { type: config.mcp.type, url: config.mcp.url } };
+	const servers: Record<string, unknown> = {
+		".claude-plugin/plugin.json": own,
+		".codex-plugin/plugin.json": "./mcp.json",
+		".cursor-plugin/plugin.json": own,
+	};
+	for (const [name, expected] of Object.entries(servers)) {
+		const rel = `${PLUGIN}/${name}`;
 		const manifest = readJson(root, rel);
 		assert(manifest.name === config.name, `${rel} name drifted`);
 		assert(manifest.version === config.version, `${rel} version drifted`);
 		assert(manifest.skills === "./skills", `${rel} must point at ./skills`);
 		assert(
-			manifest.mcpServers === "./.mcp.json",
-			`${rel} must point at ./.mcp.json`,
+			JSON.stringify(manifest.mcpServers) === JSON.stringify(expected),
+			`${rel} must lead to the one kumori server`,
 		);
 	}
-	const dotMcp = readJson(root, ".mcp.json");
-	const servers = dotMcp.mcpServers as Record<string, Record<string, unknown>>;
-	assert(
-		servers[config.mcp.id]?.url === config.mcp.url,
-		".mcp.json url drifted from the config",
-	);
 	const registry = readJson(root, "server.json");
 	const remotes = registry.remotes as Array<Record<string, unknown>>;
 	assert(
@@ -215,7 +213,7 @@ function checkClientSnippets(root: string, config: KumoriConfig) {
 /** Skills must exist with conformant frontmatter matching the config. */
 function checkSkillFrontmatter(root: string, config: KumoriConfig) {
 	for (const skill of config.skills) {
-		const rel = `skills/${skill.name}/SKILL.md`;
+		const rel = `${PLUGIN}/skills/${skill.name}/SKILL.md`;
 		const path = join(root, rel);
 		assert(existsSync(path), `${rel} is missing`);
 		const raw = readFileSync(path, "utf8");
@@ -252,7 +250,7 @@ function checkVersionConsistency(root: string, config: KumoriConfig) {
 		pkg.version === config.version,
 		"package.json version drifted from kumori.config.ts",
 	);
-	const portable = readJson(root, "plugin.json");
+	const portable = readJson(root, `${PLUGIN}/plugin.json`);
 	assert(portable.version === config.version, "plugin.json version drifted");
 	const registry = readJson(root, "server.json");
 	assert(registry.version === config.version, "server.json version drifted");

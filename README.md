@@ -15,10 +15,11 @@ and get a die-cut sticker back — there is no prompt anywhere in the grammar.
 
 | Surface | Files |
 | --- | --- |
-| Agent Plugins 1.0.0 portable core | `plugin.json`, `mcp.json`, `skills/` |
-| Claude Code plugin | `.claude-plugin/`, `.mcp.json` |
-| Codex plugin | `.codex-plugin/`, `.agents/plugins/marketplace.json` |
-| Cursor plugin | `.cursor-plugin/` |
+| The plugin, and all that gets installed | `plugins/kumori/` |
+| Agent Plugins 1.0.0 portable core | `plugin.json`, `mcp.json` and `skills/` in that folder |
+| Claude Code plugin | `.claude-plugin/` in that folder, `.claude-plugin/marketplace.json` |
+| Codex plugin | `.codex-plugin/` in that folder, `.agents/plugins/marketplace.json` |
+| Cursor plugin | `.cursor-plugin/` in that folder, `.cursor-plugin/marketplace.json` |
 | Per-client setup snippets | `clients/` |
 | MCP Registry | `server.json` |
 | Vendored spec schemas | `schemas/1.0.0/` |
@@ -149,7 +150,7 @@ Cursor → Settings → Plugins → Add marketplace → creative-int/kumori-plug
 
 ### Agent Plugins (portable)
 
-Any client that implements the [Agent Plugins specification](https://agent-plugins.org) can load this repository directly as a plugin: `plugin.json` is the portable manifest, `mcp.json` declares the remote MCP server, and `skills/` holds the sticker skill. No client-specific setup is required.
+Any client that implements the [Agent Plugins specification](https://agent-plugins.org) can load `plugins/kumori/` directly as a plugin: `plugin.json` is the portable manifest, `mcp.json` declares the remote MCP server, and `skills/` holds the sticker skill. No client-specific setup is required.
 
 ### Quickstart: authorize and make a sticker
 

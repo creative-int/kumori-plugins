@@ -28,7 +28,7 @@ test("config mirrors the deployed five-tool worker surface", () => {
 
 test("the grammar is stated, not prompted", () => {
 	const skill = readFileSync(
-		join(ROOT, "skills/kumori-stickers/SKILL.md"),
+		join(ROOT, "plugins/kumori/skills/kumori-stickers/SKILL.md"),
 		"utf8",
 	);
 	assert.match(skill, /image \+ style in → sticker out/);
@@ -41,11 +41,11 @@ test("the grammar is stated, not prompted", () => {
 });
 
 test("portable manifest and MCP config agree with the config", () => {
-	const plugin = readJson("plugin.json");
+	const plugin = readJson("plugins/kumori/plugin.json");
 	assert.equal(plugin.name, kumori.name);
 	assert.equal(plugin.version, kumori.version);
 	assert.equal(plugin.$schema, kumori.agentPlugins.pluginSchema);
-	const mcp = readJson("mcp.json");
+	const mcp = readJson("plugins/kumori/mcp.json");
 	const servers = mcp.mcpServers as Record<string, Record<string, unknown>>;
 	assert.deepEqual(servers[kumori.mcp.id], {
 		type: "streamable-http",

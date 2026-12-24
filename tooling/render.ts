@@ -4,9 +4,13 @@
  */
 import type { ConnectClientId, KumoriConfig } from "../kumori.config.ts";
 
-/** The hand-written files that generated text goes into. */
+/** The folder people install. Everything else in this repository stays here. */
+export const PLUGIN = "plugins/kumori";
+
+/** The hand-written files that generated text comes from or goes into. */
 export interface Sources {
 	readme: string;
+	license: string;
 }
 
 const json = (value: unknown) => `${JSON.stringify(value, null, "\t")}\n`;
@@ -18,9 +22,12 @@ export function render(
 ): Map<string, string> {
 	const repoGit = `${config.repository}.git`;
 	const author = { name: config.owner.name, email: config.owner.email };
+	const ownServer = {
+		[config.mcp.id]: { type: config.mcp.type, url: config.mcp.url },
+	};
 	const files: Record<string, string> = {
-		// --- Agent Plugins 1.0.0 portable core (closed schemas; exactly these fields)
-		"plugin.json": json({
+		// The portable Agent Plugins 1.0.0 files.
+		[`${PLUGIN}/plugin.json`]: json({
 			$schema: config.agentPlugins.pluginSchema,
 			name: config.name,
 			version: config.version,
@@ -31,7 +38,7 @@ export function render(
 			license: config.license,
 			keywords: config.keywords,
 		}),
-		"mcp.json": json({
+		[`${PLUGIN}/mcp.json`]: json({
 			$schema: config.agentPlugins.mcpSchema,
 			mcpServers: {
 				[config.mcp.id]: {
@@ -41,18 +48,10 @@ export function render(
 			},
 		}),
 
-		// --- Client-native fan-out
-		".mcp.json": json({
-			mcpServers: {
-				[config.mcp.id]: {
-					type: config.mcp.type,
-					url: config.mcp.url,
-					transport: config.mcp.transport,
-				},
-			},
-		}),
-
-		".claude-plugin/plugin.json": json({
+		// Each client's own manifest. Claude Code and Cursor name their server
+		// themselves, because both call the transport "http". Codex reads
+		// mcp.json: current versions directly, older ones through the pointer.
+		[`${PLUGIN}/.claude-plugin/plugin.json`]: json({
 			name: config.name,
 			version: config.version,
 			description: config.shortDescription,
@@ -63,7 +62,7 @@ export function render(
 			keywords: config.keywords,
 			displayName: config.displayName,
 			skills: "./skills",
-			mcpServers: "./.mcp.json",
+			mcpServers: ownServer,
 			metadata: pluginMetadata(config),
 		}),
 		".claude-plugin/marketplace.json": json({
@@ -74,14 +73,14 @@ export function render(
 				{
 					name: config.name,
 					displayName: config.displayName,
-					source: "./",
+					source: `./${PLUGIN}`,
 					description: config.shortDescription,
 					metadata: pluginMetadata(config),
 				},
 			],
 		}),
 
-		".codex-plugin/plugin.json": json({
+		[`${PLUGIN}/.codex-plugin/plugin.json`]: json({
 			name: config.name,
 			version: config.version,
 			description: config.shortDescription,
@@ -91,7 +90,7 @@ export function render(
 			license: config.license,
 			keywords: config.keywords,
 			skills: "./skills",
-			mcpServers: "./.mcp.json",
+			mcpServers: "./mcp.json",
 			interface: {
 				displayName: config.displayName,
 				shortDescription: config.shortDescription,
@@ -110,7 +109,7 @@ export function render(
 		}),
 		".agents/plugins/marketplace.json": json(codexMarketplace(config)),
 
-		".cursor-plugin/plugin.json": json({
+		[`${PLUGIN}/.cursor-plugin/plugin.json`]: json({
 			name: config.name,
 			version: config.version,
 			description: config.shortDescription,
@@ -122,7 +121,7 @@ export function render(
 			displayName: config.displayName,
 			logo: config.logo.replace("./", ""),
 			skills: "./skills",
-			mcpServers: "./.mcp.json",
+			mcpServers: ownServer,
 			metadata: pluginMetadata(config),
 		}),
 		".cursor-plugin/marketplace.json": json({
@@ -133,7 +132,11 @@ export function render(
 				...pluginMetadata(config),
 			},
 			plugins: [
-				{ name: config.name, source: ".", description: config.shortDescription },
+				{
+					name: config.name,
+					source: `./${PLUGIN}`,
+					description: config.shortDescription,
+				},
 			],
 		}),
 
@@ -153,6 +156,7 @@ export function render(
 			]),
 		),
 	};
+	files[`${PLUGIN}/LICENSE`] = sources.license;
 	files["README.md"] = applyBlock(
 		sources.readme,
 		"INSTALL",
@@ -192,12 +196,8 @@ function codexMarketplace(config: KumoriConfig) {
 		plugins: [
 			{
 				name: config.name,
-				source: {
-					source: config.codex.marketplace.source,
-					url: `${config.repository}.git`,
-					ref: config.codex.marketplace.ref,
-				},
-				policy: config.codex.marketplace.policy,
+				source: { source: "local", path: `./${PLUGIN}` },
+				policy: config.codex.policy,
 				category: config.category,
 			},
 		],
@@ -261,7 +261,7 @@ function installBlock(config: KumoriConfig): string {
 	});
 	lines.push(`### Agent Plugins (portable)
 
-Any client that implements the [Agent Plugins specification](https://agent-plugins.org) can load this repository directly as a plugin: \`plugin.json\` is the portable manifest, \`mcp.json\` declares the remote MCP server, and \`skills/\` holds the sticker skill. No client-specific setup is required.
+Any client that implements the [Agent Plugins specification](https://agent-plugins.org) can load \`plugins/kumori/\` directly as a plugin: \`plugin.json\` is the portable manifest, \`mcp.json\` declares the remote MCP server, and \`skills/\` holds the sticker skill. No client-specific setup is required.
 
 ### Quickstart: authorize and make a sticker
 

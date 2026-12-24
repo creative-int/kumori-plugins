@@ -12,11 +12,7 @@ test("the generator writes exactly these files", () => {
 	assert.deepEqual([...render(kumori, sources).keys()].sort(), [
 		".agents/plugins/marketplace.json",
 		".claude-plugin/marketplace.json",
-		".claude-plugin/plugin.json",
-		".codex-plugin/plugin.json",
 		".cursor-plugin/marketplace.json",
-		".cursor-plugin/plugin.json",
-		".mcp.json",
 		"README.md",
 		"clients/claude/add.sh",
 		"clients/codex/config.toml",
@@ -24,8 +20,12 @@ test("the generator writes exactly these files", () => {
 		"clients/generic/probe.sh",
 		"clients/vscode/mcp.json",
 		"clients/windsurf/mcp_config.json",
-		"mcp.json",
-		"plugin.json",
+		"plugins/kumori/.claude-plugin/plugin.json",
+		"plugins/kumori/.codex-plugin/plugin.json",
+		"plugins/kumori/.cursor-plugin/plugin.json",
+		"plugins/kumori/LICENSE",
+		"plugins/kumori/mcp.json",
+		"plugins/kumori/plugin.json",
 		"server.json",
 	]);
 });

@@ -1,6 +1,6 @@
 {
 	"name": "@creative-int/kumori-plugins",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"private": true,
 	"repoProfile": "agent-plugin-companion",
 	"companionOf": "kumori",
@@ -11,8 +11,7 @@
 			"allowedRootEntries": [
 				"clients",
 				"kumori.config.ts",
-				"mcp.json",
-				"plugin.json",
+				"plugins",
 				"schemas"
 			]
 		}
@@ -33,22 +32,6 @@
 		"url": "https://github.com/creative-int/kumori-plugins.git"
 	},
 	"type": "module",
-	"files": [
-		".claude-plugin",
-		".codex-plugin",
-		".cursor-plugin",
-		".mcp.json",
-		"plugin.json",
-		"mcp.json",
-		"server.json",
-		"LICENSE",
-		"README.md",
-		"assets/logo.png",
-		"clients",
-		"schemas",
-		"skills",
-		"kumori.config.ts"
-	],
 	"scripts": {
 		"generate": "node tooling/generate.ts",
 		"check:generated": "node tooling/generate.ts --check",

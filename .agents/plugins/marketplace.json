@@ -7,9 +7,8 @@
 		{
 			"name": "kumori",
 			"source": {
-				"source": "url",
-				"url": "https://github.com/creative-int/kumori-plugins.git",
-				"ref": "main"
+				"source": "local",
+				"path": "./plugins/kumori"
 			},
 			"policy": {
 				"installation": "AVAILABLE",

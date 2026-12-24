@@ -1,6 +1,6 @@
 # kumori plugins - agent guide
 
-Public distribution repo for kumori: the portable [Agent Plugins 1.0.0](https://agent-plugins.org) package (`plugin.json`, `mcp.json`, `skills/`) plus generated setup for Codex, Claude Code, Cursor, Windsurf, VS Code, and generic Streamable HTTP clients, `.mcp.json`, MCP Registry `server.json`, and the kumori sticker skill. External agents connect to kumori's remote MCP endpoint and run the sticker loop.
+Public distribution repo for kumori: the portable [Agent Plugins 1.0.0](https://agent-plugins.org) package in `plugins/kumori/` (`plugin.json`, `mcp.json`, `skills/` and the manifests of Claude Code, Codex and Cursor), the catalogs that point to it, generated setup for Codex, Claude Code, Cursor, Windsurf, VS Code, and generic Streamable HTTP clients, and MCP Registry `server.json`. External agents connect to kumori's remote MCP endpoint and run the sticker loop.
 
 ## The one product rule
 
@@ -11,11 +11,11 @@ the subject; the style slug is the only creative decision.
 
 ## The one repo rule: generate, don't hand-edit
 
-`kumori.config.ts` is the single source of truth. Every manifest — the
-portable `plugin.json` and `mcp.json`, `.mcp.json`, `.claude-plugin/*`,
-`.codex-plugin/*`, `.agents/plugins/marketplace.json`, `.cursor-plugin/*`,
-`server.json`, `clients/*`, and the README `AUTO-GENERATED` install block —
-is emitted by `tooling/generate.ts`:
+`kumori.config.ts` is the single source of truth. Everything in
+`plugins/kumori/` except `skills/` and `assets/`, the three catalogs
+(`.claude-plugin/`, `.agents/plugins/` and `.cursor-plugin/`), `server.json`,
+`clients/*`, and the README `AUTO-GENERATED` install block are emitted by
+`tooling/generate.ts`:
 
 ```sh
 pnpm generate
@@ -23,6 +23,9 @@ pnpm verify
 ```
 
 CI runs `check:generated` and fails on drift. Never hand-edit generated files.
+
+`plugins/kumori/` is all that people install. A file added there reaches
+everyone who has the plugin; tests, tools and notes belong elsewhere.
 
 ## Agent Plugins conformance
 
@@ -39,7 +42,7 @@ CI runs `check:generated` and fails on drift. Never hand-edit generated files.
 ## Scope
 
 - v0: portable Agent Plugins core, six client setups, three plugin-system
-  manifests, `.mcp.json`, `server.json`, and one sticker skill.
+  manifests and catalogs, `server.json`, and one sticker skill.
 - Live endpoint: `https://mcp.kumori.camera/mcp` (POST). OAuth clients compare
   this address with the `resource` in the server's metadata, so never shorten it.
 - The server source lives in the kumori monorepo (`apps/mcp`); this repo is

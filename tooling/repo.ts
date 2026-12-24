@@ -8,7 +8,10 @@ import type { KumoriConfig } from "../kumori.config.ts";
 import { render, type Sources } from "./render.ts";
 
 export function readSources(root: string): Sources {
-	return { readme: readText(root, "README.md") };
+	return {
+		readme: readText(root, "README.md"),
+		license: readText(root, "LICENSE"),
+	};
 }
 
 /** Generated files that are missing or differ, with the content they should have. */

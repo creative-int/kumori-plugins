@@ -11,7 +11,7 @@
 		{
 			"name": "kumori",
 			"displayName": "kumori",
-			"source": "./",
+			"source": "./plugins/kumori",
 			"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
 			"metadata": {
 				"repoProfile": "agent-plugin-companion",
