@@ -1,6 +1,6 @@
 # Items
 
-Generated from `items.json` by the fleet-10 validator. Do not edit.
+Generated from `items.json`. Do not edit.
 
 | Dimension | Before | After | 10 means |
 |---|---|---|---|

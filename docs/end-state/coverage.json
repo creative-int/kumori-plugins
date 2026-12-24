@@ -236,6 +236,15 @@
 				"KUMORI-PLUGINS-012",
 				"KUMORI-PLUGINS-039"
 			]
+		},
+		{
+			"glob": "test/endpoint.test.ts",
+			"reader": "written after the baseline",
+			"depth": "full",
+			"verdict": "items",
+			"items": [
+				"KUMORI-PLUGINS-001"
+			]
 		}
 	]
 }
