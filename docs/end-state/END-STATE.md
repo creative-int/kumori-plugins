@@ -49,11 +49,12 @@ Whoever builds something does not sign it off. Every receipt names the commit, t
 
 | Question | Recommendation |
 |---|---|
-| Merge this branch once the first step of KUMORI-PLUGINS-002 matches | Yes. The new address, the new folder and the new version belong in one release, so people update once. |
+| Release the address fix alone, as version 0.1.1, once the first step of KUMORI-PLUGINS-002 matches | Yes, now. It is three commits: 4923aed, 5603bd6 and ee90ddf. They apply to main as it is, and all gates pass. Without them nobody can sign in from Claude Code. |
+| Merge the rest of the branch as version 0.2.0 when it is finished | Yes. The new folder, the checks and the new words belong together, so people update once more and not three times. |
 | Close pull request 1 | Yes. It moves the checks of a public repository to a self-hosted machine, and the checks here take seconds on GitHub's own. |
 | Require the `verify` check on main (KUMORI-PLUGINS-019) | Yes. People install from main. |
 | Switch on private vulnerability reporting (KUMORI-PLUGINS-055) | Yes. |
-| Which repository publishes the registry name (KUMORI-PLUGINS-045) | This one, because the file and its checks are here. |
+| Publish the registry entry from this repository (KUMORI-PLUGINS-045) | Yes, after 0.2.0 is on main. The file and its checks are here. |
 | The icon with transparent corners (KUMORI-PLUGINS-047) | Take the candidate, which changes only the corners. |
 | `No prompts` in plugin lists (KUMORI-PLUGINS-051) | Leave it out of the short text and keep it everywhere else. A list should say what you get. |
 
