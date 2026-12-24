@@ -2,7 +2,7 @@
   "servers": {
     "kumori": {
       "type": "http",
-      "url": "https://mcp.kumori.camera/"
+      "url": "https://mcp.kumori.camera/mcp"
     }
   }
 }

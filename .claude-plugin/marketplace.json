@@ -49,10 +49,10 @@
 						"description": "The mechanical sticker loop: get an image in, pick one style, generate, poll, deliver the file plus the share link."
 					}
 				],
-				"auth": "Remote MCP endpoint at https://mcp.kumori.camera/. Auth is client-owned OAuth against the user's kumori account; authorization is requested on first protected call and credentials never live in this repository.",
+				"auth": "Remote MCP endpoint at https://mcp.kumori.camera/mcp. Auth is client-owned OAuth against the user's kumori account; authorization is requested on first protected call and credentials never live in this repository.",
 				"mcp": {
 					"id": "kumori",
-					"url": "https://mcp.kumori.camera/",
+					"url": "https://mcp.kumori.camera/mcp",
 					"transport": "streamable-http"
 				}
 			}

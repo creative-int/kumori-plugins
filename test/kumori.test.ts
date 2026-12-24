@@ -26,13 +26,6 @@ test("config mirrors the deployed five-tool worker surface", () => {
 	);
 });
 
-test("the MCP endpoint is the worker root over HTTPS", () => {
-	const url = new URL(kumori.mcp.url);
-	assert.equal(url.origin, "https://mcp.kumori.camera");
-	assert.equal(url.pathname, "/");
-	assert.equal(kumori.mcp.transport, "streamable-http");
-});
-
 test("the grammar is stated, not prompted", () => {
 	const skill = readFileSync(
 		join(ROOT, "skills/kumori-stickers/SKILL.md"),

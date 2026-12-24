@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "kumori": {
-      "serverUrl": "https://mcp.kumori.camera/"
+      "serverUrl": "https://mcp.kumori.camera/mcp"
     }
   }
 }
