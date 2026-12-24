@@ -168,13 +168,19 @@ Each generation spends one credit; failed generations refund automatically.
 ### Set up before version 0.1.1?
 
 The address used to be the server's root. It is now
-`https://mcp.kumori.camera/mcp`, the one that sign-in is tied to.
+`https://mcp.kumori.camera/mcp`, the one that sign-in is tied to. The change
+does not arrive by itself, so take the step for your setup.
 
-- Claude Code, added by command: run `claude mcp remove --scope user kumori`,
-  then the command above.
-- Claude Code plugin: run `claude plugin marketplace update kumori`, then
-  `claude plugin update kumori@kumori`, and restart Claude Code.
-- Any other client: replace the address in its settings file.
+- **Claude Code plugin.** Run `claude plugin marketplace update kumori`, then
+  `claude plugin update kumori@kumori`. Restart Claude Code and sign in with
+  `claude mcp login plugin:kumori:kumori`.
+- **Claude Code, added by command.** Run
+  `claude mcp remove --scope user kumori`, then the command above, and sign in
+  with `claude mcp login kumori`. If you use the plugin as well, only remove the
+  old entry.
+- **Codex plugin.** Run `codex plugin marketplace upgrade`.
+- **Only the skill.** Run `npx skills update`.
+- **A snippet in a settings file.** Replace the address there.
 
 ## Development
 
