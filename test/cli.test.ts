@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { copyTree, linkModules, put, read, run, snapshot, swap } from "./support/tree.ts";
+
+const COMMANDS = ["tooling/generate.ts", "tooling/smoke.ts"];
+
+test("an unknown argument is refused and nothing is written", (t) => {
+	const root = copyTree(t);
+	linkModules(root);
+	put(root, "server.json", "edited\n");
+	const before = snapshot(root);
+	for (const command of COMMANDS) {
+		for (const argument of ["--chek", "check"]) {
+			const { status, output } = run(root, command, argument);
+			assert.equal(status, 2, `${command} ${argument}: ${output}`);
+			assert.match(output, /Usage: pnpm/);
+		}
+	}
+	assert.deepEqual(snapshot(root), before);
+});
+
+test("every command explains itself", (t) => {
+	const root = copyTree(t);
+	linkModules(root);
+	for (const command of COMMANDS) {
+		const { status, output } = run(root, command, "--help");
+		assert.equal(status, 0);
+		assert.match(output, /Usage: pnpm/);
+	}
+});
+
+test("the commands fail when the check finds a problem", (t) => {
+	const root = copyTree(t);
+	linkModules(root);
+	const gates = (JSON.parse(read(root, "package.json")).scripts.verify as string)
+		.split(" && ")
+		.map((step) => step.replace("pnpm run ", ""));
+	const commands: Record<string, string[]> = {
+		"check:generated": ["tooling/generate.ts", "--check"],
+		smoke: ["tooling/smoke.ts"],
+	};
+	const failing = () =>
+		gates.filter((gate) => {
+			const command = commands[gate];
+			return command && run(root, command[0], ...command.slice(1)).status === 1;
+		});
+
+	assert.deepEqual(failing(), []);
+	put(root, "server.json", `${read(root, "server.json")}\n`);
+	assert.ok(failing().includes("check:generated"), "a hand edit passes pnpm verify");
+	run(root, "tooling/generate.ts");
+	assert.deepEqual(failing(), []);
+	const skill = "skills/kumori-stickers/SKILL.md";
+	swap(root, skill, "name: kumori-stickers", "name: something-else");
+	assert.deepEqual(failing(), ["smoke"], "a broken skill passes pnpm verify");
+});
