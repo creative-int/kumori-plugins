@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
 import { kumori } from "../kumori.config.ts";
@@ -63,4 +64,21 @@ test("loading the modules writes nothing", async (t) => {
 	await import(join(root, "tooling/render.ts"));
 	await import(join(root, "tooling/repo.ts"));
 	assert.match(read(root, "server.json"), /"0\.0\.0"/);
+});
+
+test("git marks generated files and never rewrites a line ending", () => {
+	const attribute = (name: string, paths: string[]) =>
+		execFileSync("git", ["-C", ROOT, "check-attr", "-z", name, "--", ...paths], {
+			encoding: "utf8",
+		})
+			.split("\0")
+			.filter((_, index) => index % 3 === 2);
+	// The README is written by hand around its generated blocks.
+	const generated = [...render(kumori, sources).keys()].filter((path) => path !== "README.md");
+	assert.deepEqual(new Set(attribute("linguist-generated", generated)), new Set(["set"]));
+	const skill = "plugins/kumori/skills/kumori-stickers/SKILL.md";
+	const handWritten = ["README.md", "kumori.config.ts", skill];
+	assert.deepEqual(new Set(attribute("linguist-generated", handWritten)), new Set(["unspecified"]));
+	assert.deepEqual(new Set(attribute("eol", [...generated, ...handWritten])), new Set(["lf"]));
+	assert.deepEqual(attribute("text", ["plugins/kumori/assets/logo.png"]), ["unset"]);
 });

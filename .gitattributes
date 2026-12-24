@@ -1,0 +1,16 @@
+# The same bytes on every machine: the checks compare files byte by byte.
+* text=auto eol=lf
+*.png binary
+
+# Written by `pnpm generate`. GitHub folds these in a diff.
+/.agents/** linguist-generated
+/.claude-plugin/** linguist-generated
+/.cursor-plugin/** linguist-generated
+/clients/** linguist-generated
+/plugins/kumori/.claude-plugin/** linguist-generated
+/plugins/kumori/.codex-plugin/** linguist-generated
+/plugins/kumori/.cursor-plugin/** linguist-generated
+/plugins/kumori/*.json linguist-generated
+/plugins/kumori/LICENSE linguist-generated
+/plugins/kumori/skills/*/agents/openai.yaml linguist-generated
+/server.json linguist-generated
