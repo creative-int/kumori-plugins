@@ -54,3 +54,16 @@ test("the commands fail when the check finds a problem", (t) => {
 	swap(root, skill, "name: kumori-stickers", "name: something-else");
 	assert.deepEqual(failing(), ["smoke"], "a broken skill passes pnpm verify");
 });
+
+test("generate never deletes a file it did not write", (t) => {
+	const root = copyTree(t);
+	linkModules(root);
+	const strangers = ["plugins/kumori/hooks/hooks.json", "clients/zed/settings.json"];
+	for (const path of strangers) put(root, path, "{}\n");
+	put(root, "server.json", "edited\n");
+	const before = snapshot(root);
+	const { status, output } = run(root, "tooling/generate.ts");
+	assert.equal(status, 1);
+	for (const path of strangers) assert.ok(output.includes(path), output);
+	assert.deepEqual(snapshot(root), before);
+});
