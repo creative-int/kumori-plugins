@@ -21,7 +21,6 @@ function trackedText(): Array<{ rel: string; text: string }> {
 
 test("the MCP endpoint is /mcp over HTTPS", () => {
 	assert.equal(kumori.mcp.url, `https://${HOST}/mcp`);
-	assert.equal(kumori.mcp.transport, "streamable-http");
 });
 
 test("every kumori MCP address in the tree is the configured one", () => {

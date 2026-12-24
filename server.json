@@ -1,8 +1,19 @@
 {
-	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
 	"name": "io.github.creative-int/kumori",
-	"description": "Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
+	"title": "kumori",
+	"description": "Turn a photo into a die-cut sticker: send a picture, pick a style, get it back. No prompts.",
 	"version": "0.2.0",
+	"websiteUrl": "https://kumori.camera",
+	"icons": [
+		{
+			"src": "https://raw.githubusercontent.com/creative-int/kumori-plugins/main/plugins/kumori/assets/logo.png",
+			"mimeType": "image/png",
+			"sizes": [
+				"1024x1024"
+			]
+		}
+	],
 	"repository": {
 		"url": "https://github.com/creative-int/kumori-plugins",
 		"source": "github"

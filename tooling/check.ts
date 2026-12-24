@@ -2,10 +2,18 @@
  * Checks the repository in `root` and returns what is wrong with it. Nothing
  * here prints or exits, so tests can point it at a broken copy.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, readFileSync, readlinkSync } from "node:fs";
+import { dirname, extname, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { parse as parseToml } from "smol-toml";
+import { parse as parseYaml } from "yaml";
 import type { KumoriConfig } from "../kumori.config.ts";
-import { PLUGIN } from "./render.ts";
+import { MANIFEST_FIELDS, SKILL_FIELDS } from "./manifest-fields.ts";
+import { PLUGIN, render } from "./render.ts";
+import { drift, isClosed, listFiles, readSources, unlisted } from "./repo.ts";
+import { validate } from "./validate.ts";
+import { asksForPrompt, asksForSecret, holdsKey } from "./wording.ts";
 
 export interface Problem {
 	file: string;
@@ -13,251 +21,421 @@ export interface Problem {
 	message: string;
 }
 
-// Spec §5.5: 1-64 chars, lowercase alphanumeric + hyphen + period,
-// alphanumeric ends, no -- or .. runs.
-const PLUGIN_NAME_RE = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
+/** What every rule gets to look at. */
+interface Repo {
+	root: string;
+	config: KumoriConfig;
+	/** Every file git knows or would add, in the working tree. */
+	files: string[];
+	/** The text of each regular file among them, images left out. */
+	texts: Map<string, string>;
+	/** Every generated file that is a manifest or a setup file, parsed. */
+	setup: Array<{ file: string; value: Record<string, unknown> }>;
+}
 
 const RULES = [
-	checkPortablePluginManifest,
-	checkPortableMcpConfig,
-	checkVendoredSchemas,
-	checkClientManifests,
-	checkClientSnippets,
-	checkSkillFrontmatter,
-	checkVersionConsistency,
+	checkGenerated,
+	checkInventory,
+	checkSchemas,
+	checkVendored,
+	checkServers,
+	checkAddresses,
+	checkCredentials,
+	checkSkills,
+	checkTools,
+	checkPromptWording,
+	checkLogo,
+	checkLicense,
+	checkGuide,
+	checkPackage,
 ];
 
 export function checkRepo(root: string, config: KumoriConfig): Problem[] {
-	return RULES.flatMap((rule) => {
+	let generated: string[];
+	try {
+		generated = [...render(config, readSources(root)).keys()];
+	} catch (error) {
+		// Without its hand-written sources there is nothing to compare the rest with.
+		const message = (error as Error).message;
+		return [{ file: message.split(" ")[0], rule: "generated", message }];
+	}
+	const files = listFiles(root);
+	const texts = readTexts(root, files);
+	const problems: Problem[] = [];
+	const setup: Repo["setup"] = [];
+	for (const file of generated.filter((path) => extname(path) in PARSERS)) {
+		const text = texts.get(file);
+		if (text === undefined) continue; // reported as not generated
 		try {
-			rule(root, config);
-			return [];
+			const value = PARSERS[extname(file)](text);
+			if (typeof value !== "object" || value === null) throw new Error("no fields");
+			setup.push({ file, value: value as Record<string, unknown> });
 		} catch (error) {
-			const message = (error as Error).message;
-			return [{ file: message.split(" ")[0], rule: rule.name, message }];
+			const message = `cannot be read: ${firstLine(error)}`;
+			problems.push({ file, rule: "unreadable", message });
 		}
+	}
+	const repo: Repo = { root, config, files, texts, setup };
+	return [...problems, ...RULES.flatMap((rule) => rule(repo))];
+}
+
+const PARSERS: Record<string, (text: string) => unknown> = {
+	".json": JSON.parse,
+	".toml": parseToml,
+	".yaml": (text) => parseYaml(text),
+	".sh": shellCommands,
+};
+
+function checkGenerated({ root, config, texts }: Repo): Problem[] {
+	return drift(root, config).map(({ path, content }) => {
+		const text = texts.get(path);
+		const message =
+			text === undefined
+				? "is missing. Run `pnpm generate`."
+				: text.replaceAll("\r\n", "\n") === content
+					? "has Windows line endings. Run `pnpm generate`."
+					: "differs from what kumori.config.ts gives. Change the config, then run `pnpm generate`.";
+		return { file: path, rule: "generated", message };
 	});
 }
 
-function readJson(root: string, rel: string): Record<string, unknown> {
-	const path = join(root, rel);
-	assert(existsSync(path), `${rel} is missing — run pnpm generate`);
-	return JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+function checkInventory({ root, config }: Repo): Problem[] {
+	return unlisted(root, config).map((file) => ({
+		file,
+		rule: "unlisted",
+		message: "is not a file this repo ships. Delete it, or have the generator write it.",
+	}));
 }
 
-/** plugin.json must satisfy the closed manifest schema (spec §5). */
-function checkPortablePluginManifest(root: string, config: KumoriConfig) {
-	const manifest = readJson(root, `${PLUGIN}/plugin.json`);
-	const allowed = [
-		"$schema",
-		"name",
-		"version",
-		"description",
-		"author",
-		"homepage",
-		"repository",
-		"license",
-		"keywords",
-		"extensions",
+/** Files whose own $schema names the vendored copy that must accept them. */
+const PUBLISHED = [`${PLUGIN}/plugin.json`, `${PLUGIN}/mcp.json`, "server.json"];
+
+function checkSchemas({ config, files, texts, setup }: Repo): Problem[] {
+	const vendored = new Map(
+		files.filter(isSchema).flatMap((file) => {
+			const schema = parseJson(texts.get(file));
+			return schema ? [[schema.$id, schema] as const] : [];
+		}),
+	);
+	return setup.flatMap(({ file, value }) => {
+		const errors: string[] = [];
+		if (PUBLISHED.includes(file)) {
+			const name = value.$schema;
+			const schema = vendored.get(name);
+			if (schema) errors.push(...validate(schema, value));
+			else errors.push(`/$schema names ${name}, which is not in schemas/`);
+		}
+		const fields = MANIFEST_FIELDS[file];
+		if (fields) errors.push(...validate(fields, value));
+		if (file === "server.json") {
+			// The registry lets a GitHub account publish under its own name only.
+			const owner = new URL(config.repository).pathname.split("/")[1];
+			if (!String(value.name).startsWith(`io.github.${owner}/`)) {
+				errors.push(`/name must start with io.github.${owner}/`);
+			}
+		}
+		return errors.map((message) => ({ file, rule: "schema", message }));
+	});
+}
+
+const isSchema = (file: string) =>
+	file.startsWith("schemas/") && file.endsWith(".schema.json");
+
+/** Unchanged copies of files from other projects, by SHA-256. */
+const VENDORED: Record<string, string> = {
+	"schemas/1.0.0/mcp.schema.json":
+		"6539175bfcdf43085855183e86da40ea94b166547a72b47ae9a0a390516d3acb",
+	"schemas/1.0.0/plugin.schema.json":
+		"0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883",
+	"schemas/registry/2025-12-11/server.schema.json":
+		"3fba09590c99f61735d234822279f4223fab9e300c0a81e81c91ab62a4114de0",
+};
+
+function checkVendored({ files, texts }: Repo): Problem[] {
+	const problems: Problem[] = [];
+	const report = (file: string, message: string) =>
+		problems.push({ file, rule: "vendored", message });
+	const schemas = new Set([...files.filter(isSchema), ...Object.keys(VENDORED)]);
+	for (const file of schemas) {
+		const text = texts.get(file);
+		const sum = createHash("sha256").update(text ?? "").digest("hex");
+		if (text === undefined) report(file, "is missing");
+		else if (!VENDORED[file]) report(file, "has no checksum in tooling/check.ts");
+		else if (sum !== VENDORED[file]) report(file, "is not the published file any more");
+	}
+	for (const folder of new Set([...schemas].map((file) => dirname(file)))) {
+		if (!texts.get(`${folder}/LICENSE`)?.trim()) {
+			report(`${folder}/LICENSE`, "must hold the licence of the copied files");
+		}
+		const source = texts.get(`${folder}/SOURCE.md`) ?? "";
+		if (!/https:\/\/github\.com\/\S+/.test(source) || !/\b[0-9a-f]{40}\b/.test(source)) {
+			report(`${folder}/SOURCE.md`, "must name the repository and the full commit");
+		}
+	}
+	return problems;
+}
+
+/**
+ * How each client's file names the server. A client that finds another key,
+ * another transport or a second entry shows no server, or the wrong one.
+ */
+function checkServers({ config, setup }: Repo): Problem[] {
+	const { id, url } = config.mcp;
+	const http = { [id]: { type: "http", url } };
+	const streamable = { type: "streamable-http", url };
+	const expected: Record<string, [key: string, entry: unknown]> = {
+		[`${PLUGIN}/mcp.json`]: ["mcpServers", { [id]: streamable }],
+		[`${PLUGIN}/.claude-plugin/plugin.json`]: ["mcpServers", http],
+		[`${PLUGIN}/.cursor-plugin/plugin.json`]: ["mcpServers", http],
+		[`${PLUGIN}/.codex-plugin/plugin.json`]: ["mcpServers", "./mcp.json"],
+		"server.json": ["remotes", [streamable]],
+		"clients/cursor/mcp.json": ["mcpServers", http],
+		"clients/vscode/mcp.json": ["servers", http],
+		"clients/windsurf/mcp_config.json": ["mcpServers", { [id]: { serverUrl: url } }],
+		"clients/codex/config.toml": ["mcp_servers", { [id]: { url } }],
+		"clients/claude/add.sh": [
+			"0",
+			["claude", "mcp", "add", "--scope", "user", "--transport", "http", id, url],
+		],
+	};
+	return setup.flatMap(({ file, value }) => {
+		if (!(file in expected)) return [];
+		const [key, entry] = expected[file];
+		// Parsers may build objects without a prototype; only the content counts.
+		const actual = structuredClone(value[key]);
+		if (isDeepStrictEqual(actual, entry)) return [];
+		const message = `must name exactly one server in ${key}: ${JSON.stringify(entry)}`;
+		return [{ file, rule: "server", message }];
+	});
+}
+
+/**
+ * Text and commands name the server too. An old or invented address there
+ * sends people, or their agents, somewhere else.
+ */
+function checkAddresses({ config, texts }: Repo): Problem[] {
+	const endpoint = new URL(config.mcp.url);
+	const known = [
+		endpoint.href,
+		new URL("/.well-known/oauth-protected-resource", endpoint).href,
 	];
-	for (const key of Object.keys(manifest)) {
-		assert(allowed.includes(key), `plugin.json has unknown field '${key}'`);
-	}
-	assert(
-		manifest.$schema === config.agentPlugins.pluginSchema,
-		"plugin.json $schema must be the canonical 1.0.0 identifier",
-	);
-	const name = manifest.name;
-	assert(typeof name === "string" && name.length >= 1 && name.length <= 64,
-		"plugin.json name must be a 1-64 char string");
-	assert(
-		PLUGIN_NAME_RE.test(name as string),
-		`plugin.json name '${String(name)}' violates spec §5.5 naming constraints`,
-	);
-	assert(name === config.name, "plugin.json name must match the config");
-	const authorValue = manifest.author as Record<string, unknown> | undefined;
-	if (authorValue) {
-		for (const key of Object.keys(authorValue)) {
-			assert(
-				["name", "email", "url"].includes(key),
-				`plugin.json author has unknown field '${key}'`,
+	return textsForReaders(texts).flatMap(([file, text]) => {
+		const wrong = (text.match(/https?:\/\/[^\s"'`<>()[\]\\]+/g) ?? [])
+			.map((address) => address.replace(/[.,;:]+$/, ""))
+			.filter(
+				(address) =>
+					address.startsWith("http:") ||
+					(/^https:\/\/mcp\./.test(address) && !known.includes(address)),
 			);
-			assert(
-				typeof authorValue[key] === "string",
-				`plugin.json author.${key} must be a string`,
-			);
-		}
-	}
-	if (manifest.keywords !== undefined) {
-		assert(
-			Array.isArray(manifest.keywords) &&
-				(manifest.keywords as unknown[]).every((k) => typeof k === "string"),
-			"plugin.json keywords must be an array of strings",
-		);
-	}
-	for (const field of ["version", "description", "homepage", "repository", "license"]) {
-		if (manifest[field] !== undefined) {
-			assert(
-				typeof manifest[field] === "string",
-				`plugin.json ${field} must be a string`,
-			);
-		}
-	}
+		return [...new Set(wrong)].map((address) => ({
+			file,
+			rule: "address",
+			message: `names ${address}. Use https, and ${endpoint.href} for the server.`,
+		}));
+	});
 }
 
-/** mcp.json must satisfy the closed MCP configuration schema (spec §7.2.1). */
-function checkPortableMcpConfig(root: string, config: KumoriConfig) {
-	const mcp = readJson(root, `${PLUGIN}/mcp.json`);
-	assert(
-		JSON.stringify(Object.keys(mcp).sort()) ===
-			JSON.stringify(["$schema", "mcpServers"]),
-		"mcp.json must contain exactly $schema and mcpServers",
-	);
-	assert(
-		mcp.$schema === config.agentPlugins.mcpSchema,
-		"mcp.json $schema must be the canonical 1.0.0 identifier",
-	);
-	const servers = mcp.mcpServers as Record<string, Record<string, unknown>>;
-	const entries = Object.entries(servers);
-	assert(entries.length === 1, "mcp.json must declare exactly one server");
-	const [id, server] = entries[0];
-	assert(id === config.mcp.id, `mcp.json server id must be '${config.mcp.id}'`);
-	assert(
-		server.type === "streamable-http",
-		"kumori's portable entry uses the streamable-http transport",
-	);
-	for (const key of Object.keys(server)) {
-		assert(
-			["type", "url", "headers"].includes(key),
-			`mcp.json server has unknown field '${key}'`,
-		);
+const CREDENTIAL_NAME =
+	/header|env|token|secret|password|credential|cookie|auth(orization|_|$)|bearer|api[-_]?key/i;
+const CREDENTIAL_VALUE = /^(bearer|basic) |\$\{?[A-Z_]|\/\/[^/]*@|[?&][^=]*(key|token|secret)=/i;
+/** Options of curl and of the clients' own commands that carry a secret or a variable. */
+const CREDENTIAL_OPTION = /^(-e|-u|-b|--user)$/;
+/** A header is fine in a command as long as it does not say who is asking. */
+const CREDENTIAL_HEADER = /^[\w-]*(authorization|cookie|token|secret|key)\s*:/i;
+
+/** Sign-in belongs to the client. No file here may carry a header, a token or a variable for one. */
+function checkCredentials({ texts, setup }: Repo): Problem[] {
+	const problems: Problem[] = [];
+	const report = (file: string, message: string) =>
+		problems.push({ file, rule: "credential", message });
+	for (const { file, value } of setup) {
+		const found = file.endsWith(".sh")
+			? Object.values(value as Record<string, string[]>).flat().filter(isCredentialWord)
+			: credentialFields(value);
+		for (const place of found) report(file, `carries a credential field: ${place}`);
 	}
-	const url = new URL(server.url as string);
-	assert(url.protocol === "https:", "remote MCP url must be HTTPS");
-	assert(
-		url.username === "" && url.password === "" && url.hash === "",
-		"remote MCP url must not carry user info or a fragment",
-	);
-	assert(
-		server.headers === undefined,
-		"kumori ships no configured headers — auth is client-owned OAuth",
-	);
-	assert(server.url === config.mcp.url, "mcp.json url must match the config");
+	for (const [file, text] of texts) {
+		if (holdsKey(text)) report(file, "holds something in the format of a real key");
+	}
+	for (const [file, text] of textsForReaders(texts)) {
+		const found = asksForSecret(text);
+		if (found) report(file, `carries or asks for a secret: "${found}"`);
+	}
+	return problems;
 }
 
-/** The vendored official schemas must match the identifiers we reference. */
-function checkVendoredSchemas(root: string, config: KumoriConfig) {
-	const plugin = readJson(root, "schemas/1.0.0/plugin.schema.json");
-	const mcp = readJson(root, "schemas/1.0.0/mcp.schema.json");
-	assert(
-		plugin.$id === config.agentPlugins.pluginSchema,
-		"vendored plugin.schema.json $id drifted from the referenced identifier",
-	);
-	assert(
-		mcp.$id === config.agentPlugins.mcpSchema,
-		"vendored mcp.schema.json $id drifted from the referenced identifier",
+function credentialFields(value: unknown, at = ""): string[] {
+	if (typeof value === "string") return CREDENTIAL_VALUE.test(value) ? [at] : [];
+	if (typeof value !== "object" || value === null) return [];
+	return Object.entries(value).flatMap(([key, inner]) =>
+		!Array.isArray(value) && CREDENTIAL_NAME.test(key)
+			? [`${at}/${key}`]
+			: credentialFields(inner, `${at}/${key}`),
 	);
 }
 
-/** Every manifest agrees with the config and leads to the one server. */
-function checkClientManifests(root: string, config: KumoriConfig) {
-	const own = { [config.mcp.id]: { type: config.mcp.type, url: config.mcp.url } };
-	const servers: Record<string, unknown> = {
-		".claude-plugin/plugin.json": own,
-		".codex-plugin/plugin.json": "./mcp.json",
-		".cursor-plugin/plugin.json": own,
+function isCredentialWord(word: string): boolean {
+	if (word === "--header") return false;
+	return (
+		CREDENTIAL_OPTION.test(word) ||
+		CREDENTIAL_HEADER.test(word) ||
+		CREDENTIAL_VALUE.test(word) ||
+		(word.startsWith("-") && CREDENTIAL_NAME.test(word))
+	);
+}
+
+function checkSkills({ config, texts }: Repo): Problem[] {
+	return config.skills.flatMap((name) => {
+		const file = `${PLUGIN}/skills/${name}/SKILL.md`;
+		return skillErrors(name, texts.get(file), config).map((message) => ({
+			file,
+			rule: "skill",
+			message,
+		}));
+	});
+}
+
+function skillErrors(
+	name: string,
+	text: string | undefined,
+	config: KumoriConfig,
+): string[] {
+	if (text === undefined) return ["is missing"];
+	const [, frontmatter, body] =
+		/^---\r?\n(.*?)\r?\n---\r?\n(.*)$/s.exec(text) ?? [];
+	if (frontmatter === undefined) return ["must start with frontmatter between two --- lines"];
+	let fields: unknown;
+	try {
+		fields = parseYaml(frontmatter);
+	} catch (error) {
+		return [`frontmatter is not valid YAML: ${firstLine(error)}`];
+	}
+	const errors = validate(SKILL_FIELDS, fields).map((error) => `frontmatter ${error}`);
+	if ((fields as { name?: unknown } | null)?.name !== name) {
+		errors.push(`frontmatter name must equal the folder name ${name}`);
+	}
+	if (!body.includes(config.mcp.url)) errors.push(`must name the address ${config.mcp.url}`);
+	return errors;
+}
+
+/** The README and each skill name every tool in the config, and no other. */
+function checkTools({ config, texts }: Repo): Problem[] {
+	const tools = config.tools.map(({ name }) => name as string);
+	const skills = config.skills.map((name) => `${PLUGIN}/skills/${name}/SKILL.md`);
+	return ["README.md", ...skills].flatMap((file) => {
+		const text = texts.get(file);
+		if (text === undefined) return [];
+		const named = new Set(text.match(/\bkumori_[a-z_]+\b/g));
+		const missing = tools.filter((tool) => !named.has(tool));
+		const invented = [...named].filter((tool) => !tools.includes(tool));
+		return [
+			...missing.map((tool) => `does not name the tool ${tool}`),
+			...invented.map((tool) => `names ${tool}, which is not in kumori.config.ts`),
+		].map((message) => ({ file, rule: "tools", message }));
+	});
+}
+
+/** The product rule: image + style in, sticker out. Nothing that ships asks for a prompt. */
+function checkPromptWording({ texts }: Repo): Problem[] {
+	return textsForReaders(texts).flatMap(([file, text]) => {
+		const found = asksForPrompt(text);
+		return found
+			? [{ file, rule: "prompt", message: `asks for a prompt: "${found}"` }]
+			: [];
+	});
+}
+
+/** What people and their agents read: everything that is installed or copied, and the README. */
+function textsForReaders(texts: Map<string, string>): Array<[string, string]> {
+	return [...texts].filter(
+		([file]) => isClosed(file) || file === "README.md" || file === "server.json",
+	);
+}
+
+function checkLogo({ root, config }: Repo): Problem[] {
+	const file = `${PLUGIN}/${config.logo.path}`;
+	const report = (message: string) => [{ file, rule: "logo", message }];
+	if (!existsSync(join(root, file))) return report("is missing");
+	const bytes = readFileSync(join(root, file));
+	const isPng = bytes.subarray(0, 8).equals(Buffer.from("\x89PNG\r\n\x1a\n", "latin1"));
+	if (!isPng || bytes.length < 24) return report("is not a PNG image");
+	const [width, height] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+	const { pixels } = config.logo;
+	return width === pixels && height === pixels
+		? []
+		: report(`is ${width}x${height}, and the config says ${pixels}x${pixels}`);
+}
+
+function checkLicense({ config, texts }: Repo): Problem[] {
+	const [title] = (texts.get("LICENSE") ?? "").split(/\r?\n/);
+	if (title === `${config.license} License`) return [];
+	const message = `is not the ${config.license} licence the config names`;
+	return [{ file: "LICENSE", rule: "licence", message }];
+}
+
+/** CLAUDE.md is a link to AGENTS.md. Git on Windows can write it as a small file holding that name. */
+function checkGuide({ root, texts }: Repo): Problem[] {
+	const problems: Problem[] = [];
+	if (!texts.get("AGENTS.md")?.trim()) {
+		problems.push({ file: "AGENTS.md", rule: "guide", message: "is missing or empty" });
+	}
+	const link = join(root, "CLAUDE.md");
+	const stat = lstatSync(link, { throwIfNoEntry: false });
+	const target = stat?.isSymbolicLink()
+		? readlinkSync(link)
+		: texts.get("CLAUDE.md")?.trim();
+	if (target !== "AGENTS.md") {
+		problems.push({ file: "CLAUDE.md", rule: "guide", message: "must lead to AGENTS.md" });
+	}
+	return problems;
+}
+
+function checkPackage({ config, texts }: Repo): Problem[] {
+	const pkg = parseJson(texts.get("package.json")) ?? {};
+	const expected: Record<string, unknown> = {
+		version: config.version,
+		license: config.license,
+		homepage: config.homepage,
+		keywords: config.keywords,
+		repository: { type: "git", url: `${config.repository}.git` },
+		private: true,
 	};
-	for (const [name, expected] of Object.entries(servers)) {
-		const rel = `${PLUGIN}/${name}`;
-		const manifest = readJson(root, rel);
-		assert(manifest.name === config.name, `${rel} name drifted`);
-		assert(manifest.version === config.version, `${rel} version drifted`);
-		assert(manifest.skills === "./skills", `${rel} must point at ./skills`);
-		assert(
-			JSON.stringify(manifest.mcpServers) === JSON.stringify(expected),
-			`${rel} must lead to the one kumori server`,
-		);
+	const problems = Object.entries(expected)
+		.filter(([key, value]) => !isDeepStrictEqual(pkg[key], value))
+		.map(([key, value]) => `${key} must be ${JSON.stringify(value)}`);
+	// node --test succeeds when its pattern matches no file.
+	if (!(pkg.scripts as Record<string, string> | undefined)?.test?.includes("test/*.test.ts")) {
+		problems.push("scripts.test must run test/*.test.ts");
 	}
-	const registry = readJson(root, "server.json");
-	const remotes = registry.remotes as Array<Record<string, unknown>>;
-	assert(
-		remotes.length === 1 && remotes[0].url === config.mcp.url,
-		"server.json remote url drifted from the config",
+	return problems.map((message) => ({ file: "package.json", rule: "package", message }));
+}
+
+/** The commands of a script, each as its words. Knows quotes and comments, and nothing more. */
+function shellCommands(script: string): string[][] {
+	return script
+		.split(/\r?\n/)
+		.filter((line) => line.trim() && !line.trim().startsWith("#"))
+		.map((line) =>
+			(line.match(/(?:'[^']*'|"[^"]*"|[^\s'"])+/g) ?? []).map((word) =>
+				word.replace(/'([^']*)'|"([^"]*)"/g, "$1$2"),
+			),
+		);
+}
+
+function readTexts(root: string, files: string[]): Map<string, string> {
+	return new Map(
+		files
+			.filter((file) => !file.endsWith(".png") && lstatSync(join(root, file)).isFile())
+			.map((file) => [file, readFileSync(join(root, file), "utf8")]),
 	);
 }
 
-/** Per-client setup snippets must exist and match the config verbatim. */
-function checkClientSnippets(root: string, config: KumoriConfig) {
-	const filenames: Record<string, string> = {
-		codex: "config.toml",
-		claude: "add.sh",
-		cursor: "mcp.json",
-		windsurf: "mcp_config.json",
-		vscode: "mcp.json",
-		generic: "probe.sh",
-	};
-	for (const client of config.connectClients) {
-		const rel = `clients/${client.id}/${filenames[client.id]}`;
-		assert(existsSync(join(root, rel)), `${rel} is missing`);
-		assert(
-			readFileSync(join(root, rel), "utf8").trim() === client.value.trim(),
-			`${rel} drifted from kumori.config.ts`,
-		);
-		assert(
-			client.value.includes(config.mcp.url),
-			`clients/${client.id} snippet must reference the MCP url`,
-		);
+function parseJson(text = ""): Record<string, unknown> | undefined {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return undefined;
 	}
 }
 
-/** Skills must exist with conformant frontmatter matching the config. */
-function checkSkillFrontmatter(root: string, config: KumoriConfig) {
-	for (const skill of config.skills) {
-		const rel = `${PLUGIN}/skills/${skill.name}/SKILL.md`;
-		const path = join(root, rel);
-		assert(existsSync(path), `${rel} is missing`);
-		const raw = readFileSync(path, "utf8");
-		const match = raw.match(/^---\n([\s\S]*?)\n---\n/);
-		assert(match !== null, `${rel} is missing frontmatter`);
-		const frontmatter = match?.[1] ?? "";
-		const nameLine = frontmatter.match(/^name:\s*(.+)$/m)?.[1]?.trim();
-		const description = frontmatter
-			.match(/^description:\s*(.+)$/m)?.[1]
-			?.trim();
-		assert(
-			nameLine === skill.name,
-			`${rel} frontmatter name must equal its directory name`,
-		);
-		assert(
-			PLUGIN_NAME_RE.test(nameLine ?? ""),
-			`${rel} skill name violates naming constraints`,
-		);
-		assert(
-			typeof description === "string" && description.length > 0,
-			`${rel} frontmatter must carry a description`,
-		);
-		assert(
-			raw.includes(config.mcp.url),
-			`${rel} must reference the MCP endpoint`,
-		);
-	}
-}
-
-/** One version everywhere: config, package.json, portable + native manifests. */
-function checkVersionConsistency(root: string, config: KumoriConfig) {
-	const pkg = readJson(root, "package.json");
-	assert(
-		pkg.version === config.version,
-		"package.json version drifted from kumori.config.ts",
-	);
-	const portable = readJson(root, `${PLUGIN}/plugin.json`);
-	assert(portable.version === config.version, "plugin.json version drifted");
-	const registry = readJson(root, "server.json");
-	assert(registry.version === config.version, "server.json version drifted");
-}
-
-function assert(condition: boolean, message: string): asserts condition {
-	if (!condition) {
-		throw new Error(message);
-	}
-}
+const firstLine = (error: unknown) => (error as Error).message.split("\n")[0];

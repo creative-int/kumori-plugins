@@ -14,7 +14,7 @@ the subject; the style slug is the only creative decision.
 `kumori.config.ts` is the single source of truth. Everything in
 `plugins/kumori/` except `skills/` and `assets/`, the three catalogs
 (`.claude-plugin/`, `.agents/plugins/` and `.cursor-plugin/`), `server.json`,
-`clients/*`, and the README `AUTO-GENERATED` install block are emitted by
+`clients/*`, and the README `AUTO-GENERATED` blocks are emitted by
 `tooling/generate.ts`:
 
 ```sh
@@ -30,11 +30,14 @@ everyone who has the plugin; tests, tools and notes belong elsewhere.
 ## Agent Plugins conformance
 
 - `plugin.json` and `mcp.json` follow the closed 1.0.0 schemas; `skills/`
-  follows the Agent Skills spec. `tooling/smoke.ts` enforces the spec rules
-  (closed field sets, §5.5 naming, HTTPS remote URL, no configured headers).
-- `schemas/1.0.0/` is vendored verbatim from
-  [agentplugins/agent-plugins-spec](https://github.com/agentplugins/agent-plugins-spec)
-  (Apache-2.0) so validation stays hermetic.
+  follows the Agent Skills spec. `tooling/check.ts` validates each manifest
+  against the vendored schema it names. `tooling/manifest-fields.ts` lists the
+  fields of the clients that publish no schema to copy.
+- `tooling/check.ts` also refuses files that nobody listed, credential fields,
+  wrong server addresses, a skill that cannot be read, and prompt language.
+  A new guard needs a row in `test/broken-trees.test.ts`.
+- `schemas/` holds unchanged copies with their licence and source, so that
+  validation needs no network. Never edit them.
 - Auth is client-owned OAuth against the user's kumori account. The endpoint
   answers 401 with OAuth discovery metadata until the client authorizes.
   Never add tokens, headers, or credential fields anywhere in this repo.

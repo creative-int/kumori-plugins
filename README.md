@@ -9,6 +9,9 @@ and get a die-cut sticker back — there is no prompt anywhere in the grammar.
 
 - product: [kumori.camera](https://kumori.camera)
 - docs: [docs.kumori.camera](https://docs.kumori.camera)
+- privacy: [kumori.camera/privacy](https://kumori.camera/privacy)
+- terms: [kumori.camera/terms](https://kumori.camera/terms)
+- help: [hello@kumori.camera](mailto:hello@kumori.camera)
 - endpoint: `https://mcp.kumori.camera/mcp` (Streamable HTTP, kumori-owned OAuth)
 
 ## What's inside
@@ -22,9 +25,11 @@ and get a die-cut sticker back — there is no prompt anywhere in the grammar.
 | Cursor plugin | `.cursor-plugin/` in that folder, `.cursor-plugin/marketplace.json` |
 | Per-client setup snippets | `clients/` |
 | MCP Registry | `server.json` |
-| Vendored spec schemas | `schemas/1.0.0/` |
+| Vendored schemas, with licence and source | `schemas/` |
 
 ## Tools
+
+<!-- AUTO-GENERATED:TOOLS START -->
 
 | Tool | What it does |
 | --- | --- |
@@ -33,6 +38,8 @@ and get a die-cut sticker back — there is no prompt anywhere in the grammar.
 | `kumori_prepare_upload` | Pre-signed upload URL for large local images (>4MB). |
 | `kumori_generate_image` | One image + one style slug → sticker. Exactly one image source; no prompt. |
 | `kumori_check_generation` | Poll progress; returns `image_url` and `share_url` when complete. |
+
+<!-- AUTO-GENERATED:TOOLS END -->
 
 The `kumori-stickers` skill teaches agents the full mechanical loop:
 image door → style pick → generate → poll → deliver the file plus the
@@ -188,12 +195,12 @@ pnpm generate
 pnpm verify
 ```
 
-`tooling/smoke.ts` validates the portable files against the Agent Plugins
-1.0.0 rules — closed field sets, plugin naming, HTTPS remote URL, and skill
-frontmatter — so conformance drift fails CI.
+`tooling/check.ts` validates every manifest against its published schema or
+the list of fields its client defines, and refuses unlisted files, credential
+fields and a skill that cannot be read, so conformance drift fails CI.
 
 ## License
 
-[MIT](./LICENSE). `schemas/1.0.0/` is vendored verbatim from
-[agentplugins/agent-plugins-spec](https://github.com/agentplugins/agent-plugins-spec)
-under Apache-2.0.
+[MIT](./LICENSE). The files in `schemas/` are unchanged copies from other
+projects under their own licences; each folder holds the licence text and a
+note with the source and commit.

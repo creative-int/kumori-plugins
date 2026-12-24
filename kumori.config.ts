@@ -41,30 +41,35 @@ export interface KumoriConfig {
 	/** Human-facing name; the kumori brand is lowercase. */
 	displayName: "kumori";
 	version: string;
-	tagline: string;
 	shortDescription: string;
 	longDescription: string;
 	homepage: string;
 	docs: string;
+	privacy: string;
+	terms: string;
 	repository: "https://github.com/creative-int/kumori-plugins";
 	license: string;
+	/** The address is public: it is where people get help. */
 	owner: { name: string; email: string };
 	category: "Productivity";
 	keywords: string[];
-	logo: string;
+	/** Path inside the plugin folder, and the width and height of the square image. */
+	logo: { path: string; pixels: number };
 	mcp: {
 		id: "kumori";
-		/** What Claude Code and Cursor call the transport. */
-		type: "http";
 		url: string;
-		transport: "streamable-http";
 	};
 	/** Canonical schema identifiers for the Agent Plugins portable files. */
 	agentPlugins: {
 		pluginSchema: string;
 		mcpSchema: string;
 	};
-	registryName: string;
+	registry: {
+		schema: string;
+		name: string;
+		/** The registry allows at most 100 characters. */
+		description: string;
+	};
 	oauthScopes: string[];
 	codex: {
 		policy: {
@@ -76,13 +81,8 @@ export interface KumoriConfig {
 		name: KumoriToolName;
 		description: string;
 	}>;
-	auth: {
-		note: string;
-	};
-	skills: Array<{
-		name: string;
-		description: string;
-	}>;
+	/** Folder names under the plugin's `skills/`. */
+	skills: string[];
 	connectClients: ConnectClient[];
 }
 
@@ -100,13 +100,14 @@ export const kumori = {
 	name: "kumori",
 	displayName: "kumori",
 	version: "0.2.0",
-	tagline: "your camera roll, reimagined",
 	shortDescription:
 		"Turn any image into a die-cut sticker over remote MCP: send a photo, pick a kumori style, get a sticker back. No prompts.",
 	longDescription:
 		"kumori is a sticker agent: image + style in, die-cut sticker out. The remote MCP server exposes the full loop — session context and credits (kumori_get_info), the live style catalog (kumori_list_filters), image intake for URLs, base64, and large uploads (kumori_prepare_upload), generation (kumori_generate_image), and progress polling with a shareable result page (kumori_check_generation). There is no prompt anywhere in the grammar: the photo is the subject and the style is the only creative decision. The bundled skill teaches agents the mechanical loop.",
 	homepage: "https://kumori.camera",
 	docs: "https://docs.kumori.camera",
+	privacy: "https://kumori.camera/privacy",
+	terms: "https://kumori.camera/terms",
 	repository: "https://github.com/creative-int/kumori-plugins",
 	license: "MIT",
 	owner: { name: "creative-int", email: "hello@kumori.camera" },
@@ -120,18 +121,22 @@ export const kumori = {
 		"camera",
 		"ai",
 	],
-	logo: "./assets/logo.png",
+	logo: { path: "assets/logo.png", pixels: 1024 },
 	mcp: {
 		id: "kumori",
-		type: "http",
 		url: MCP_URL,
-		transport: "streamable-http",
 	},
 	agentPlugins: {
 		pluginSchema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
 		mcpSchema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
 	},
-	registryName: "io.github.creative-int/kumori",
+	registry: {
+		schema:
+			"https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+		name: "io.github.creative-int/kumori",
+		description:
+			"Turn a photo into a die-cut sticker: send a picture, pick a style, get it back. No prompts.",
+	},
 	oauthScopes: ["generate", "read"],
 	codex: {
 		policy: {
@@ -143,39 +148,30 @@ export const kumori = {
 		{
 			name: "kumori_get_info",
 			description:
-				"Session context: the user's credit balance, generation stats, and a compact style catalog. Call this first.",
+				"Session context: credit balance, generation stats, compact style catalog. Call first.",
 		},
 		{
 			name: "kumori_list_filters",
 			description:
-				"The live style catalog — slugs, names, and descriptions. The slug feeds kumori_generate_image.",
+				"The live style catalog — slugs, names, descriptions.",
 		},
 		{
 			name: "kumori_prepare_upload",
 			description:
-				"Pre-signed upload URL for large local images (>4MB): PUT the bytes, then generate with input_key.",
+				"Pre-signed upload URL for large local images (>4MB).",
 		},
 		{
 			name: "kumori_generate_image",
 			description:
-				"Transform one image with one style. Exactly one image source (URL, base64, or upload key) plus a filter slug. No prompt.",
+				"One image + one style slug → sticker. Exactly one image source; no prompt.",
 		},
 		{
 			name: "kumori_check_generation",
 			description:
-				"Poll a generation: status, progress, image_url, and share_url (the public share page) when complete.",
+				"Poll progress; returns `image_url` and `share_url` when complete.",
 		},
 	],
-	auth: {
-		note: `Remote MCP endpoint at ${MCP_URL}. Auth is client-owned OAuth against the user's kumori account; authorization is requested on first protected call and credentials never live in this repository.`,
-	},
-	skills: [
-		{
-			name: "kumori-stickers",
-			description:
-				"The mechanical sticker loop: get an image in, pick one style, generate, poll, deliver the file plus the share link.",
-		},
-	],
+	skills: ["kumori-stickers"],
 	connectClients: [
 		{
 			id: "codex",

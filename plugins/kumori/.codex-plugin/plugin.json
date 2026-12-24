@@ -7,7 +7,7 @@
 		"email": "hello@kumori.camera"
 	},
 	"homepage": "https://kumori.camera",
-	"repository": "https://github.com/creative-int/kumori-plugins.git",
+	"repository": "https://github.com/creative-int/kumori-plugins",
 	"license": "MIT",
 	"keywords": [
 		"kumori",
@@ -32,6 +32,8 @@
 			"Stickers"
 		],
 		"websiteURL": "https://kumori.camera",
+		"privacyPolicyURL": "https://kumori.camera/privacy",
+		"termsOfServiceURL": "https://kumori.camera/terms",
 		"defaultPrompt": [
 			"Turn this photo into a kumori sticker.",
 			"List the kumori styles and pick one for this image.",

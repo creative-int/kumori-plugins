@@ -20,75 +20,47 @@ export function render(
 	config: KumoriConfig,
 	sources: Sources,
 ): Map<string, string> {
-	const repoGit = `${config.repository}.git`;
+	const { id, url } = config.mcp;
 	const author = { name: config.owner.name, email: config.owner.email };
-	const ownServer = {
-		[config.mcp.id]: { type: config.mcp.type, url: config.mcp.url },
+	const logo = `./${config.logo.path}`;
+	const about = {
+		name: config.name,
+		version: config.version,
+		description: config.shortDescription,
+		author,
+		homepage: config.homepage,
+		repository: config.repository,
+		license: config.license,
+		keywords: config.keywords,
 	};
+	// Claude Code and Cursor name their server themselves, because both call
+	// the transport "http". Codex reads mcp.json: current versions directly,
+	// older ones through the pointer in their own manifest.
+	const ownServer = { [id]: { type: "http", url } };
+
 	const files: Record<string, string> = {
-		// The portable Agent Plugins 1.0.0 files.
 		[`${PLUGIN}/plugin.json`]: json({
 			$schema: config.agentPlugins.pluginSchema,
-			name: config.name,
-			version: config.version,
-			description: config.shortDescription,
+			...about,
 			author: { ...author, url: config.homepage },
-			homepage: config.homepage,
-			repository: config.repository,
-			license: config.license,
-			keywords: config.keywords,
 		}),
 		[`${PLUGIN}/mcp.json`]: json({
 			$schema: config.agentPlugins.mcpSchema,
-			mcpServers: {
-				[config.mcp.id]: {
-					type: config.mcp.transport,
-					url: config.mcp.url,
-				},
-			},
+			mcpServers: { [id]: { type: "streamable-http", url } },
 		}),
-
-		// Each client's own manifest. Claude Code and Cursor name their server
-		// themselves, because both call the transport "http". Codex reads
-		// mcp.json: current versions directly, older ones through the pointer.
 		[`${PLUGIN}/.claude-plugin/plugin.json`]: json({
-			name: config.name,
-			version: config.version,
-			description: config.shortDescription,
-			author,
-			homepage: config.homepage,
-			repository: repoGit,
-			license: config.license,
-			keywords: config.keywords,
+			...about,
 			displayName: config.displayName,
+			icon: logo,
+			documentationUrl: config.docs,
+			supportUrl: `mailto:${config.owner.email}`,
+			privacyPolicyUrl: config.privacy,
+			termsOfServiceUrl: config.terms,
 			skills: "./skills",
 			mcpServers: ownServer,
-			metadata: pluginMetadata(config),
 		}),
-		".claude-plugin/marketplace.json": json({
-			name: config.name,
-			owner: author,
-			metadata: { description: config.shortDescription },
-			plugins: [
-				{
-					name: config.name,
-					displayName: config.displayName,
-					source: `./${PLUGIN}`,
-					description: config.shortDescription,
-					metadata: pluginMetadata(config),
-				},
-			],
-		}),
-
 		[`${PLUGIN}/.codex-plugin/plugin.json`]: json({
-			name: config.name,
-			version: config.version,
-			description: config.shortDescription,
-			author,
-			homepage: config.homepage,
-			repository: repoGit,
-			license: config.license,
-			keywords: config.keywords,
+			...about,
 			skills: "./skills",
 			mcpServers: "./mcp.json",
 			interface: {
@@ -99,38 +71,54 @@ export function render(
 				category: config.category,
 				capabilities: ["Remote MCP", "Image transformation", "Stickers"],
 				websiteURL: config.homepage,
+				privacyPolicyURL: config.privacy,
+				termsOfServiceURL: config.terms,
 				defaultPrompt: [
 					"Turn this photo into a kumori sticker.",
 					"List the kumori styles and pick one for this image.",
 					"Check how many kumori credits I have left.",
 				],
-				logo: config.logo,
+				logo,
 			},
 		}),
-		".agents/plugins/marketplace.json": json(codexMarketplace(config)),
-
 		[`${PLUGIN}/.cursor-plugin/plugin.json`]: json({
-			name: config.name,
-			version: config.version,
-			description: config.shortDescription,
-			author,
-			homepage: config.homepage,
-			repository: repoGit,
-			license: config.license,
-			keywords: config.keywords,
+			...about,
 			displayName: config.displayName,
-			logo: config.logo.replace("./", ""),
+			logo: config.logo.path,
 			skills: "./skills",
 			mcpServers: ownServer,
-			metadata: pluginMetadata(config),
+		}),
+		[`${PLUGIN}/LICENSE`]: sources.license,
+
+		".claude-plugin/marketplace.json": json({
+			name: config.name,
+			owner: author,
+			metadata: { description: config.shortDescription },
+			plugins: [
+				{
+					name: config.name,
+					displayName: config.displayName,
+					source: `./${PLUGIN}`,
+					description: config.shortDescription,
+				},
+			],
+		}),
+		".agents/plugins/marketplace.json": json({
+			name: config.name,
+			interface: { displayName: config.displayName },
+			plugins: [
+				{
+					name: config.name,
+					source: { source: "local", path: `./${PLUGIN}` },
+					policy: config.codex.policy,
+					category: config.category,
+				},
+			],
 		}),
 		".cursor-plugin/marketplace.json": json({
 			name: config.name,
 			owner: author,
-			metadata: {
-				description: config.shortDescription,
-				...pluginMetadata(config),
-			},
+			metadata: { description: config.shortDescription },
 			plugins: [
 				{
 					name: config.name,
@@ -141,24 +129,29 @@ export function render(
 		}),
 
 		"server.json": json({
-			$schema:
-				"https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
-			name: config.registryName,
-			description: config.shortDescription,
+			$schema: config.registry.schema,
+			name: config.registry.name,
+			title: config.displayName,
+			description: config.registry.description,
 			version: config.version,
+			websiteUrl: config.homepage,
+			icons: [
+				{
+					src: `${config.repository.replace("github.com", "raw.githubusercontent.com")}/main/${PLUGIN}/${config.logo.path}`,
+					mimeType: "image/png",
+					sizes: [`${config.logo.pixels}x${config.logo.pixels}`],
+				},
+			],
 			repository: { url: config.repository, source: "github" },
-			remotes: [{ type: config.mcp.transport, url: config.mcp.url }],
+			remotes: [{ type: "streamable-http", url }],
 		}),
-		...Object.fromEntries(
-			config.connectClients.map((client) => [
-				`clients/${client.id}/${clientFilename(client.id)}`,
-				`${client.value}\n`,
-			]),
-		),
 	};
-	files[`${PLUGIN}/LICENSE`] = sources.license;
+	for (const client of config.connectClients) {
+		files[`clients/${client.id}/${clientFilename(client.id)}`] =
+			`${client.value}\n`;
+	}
 	files["README.md"] = applyBlock(
-		sources.readme,
+		applyBlock(sources.readme, "TOOLS", toolTable(config)),
 		"INSTALL",
 		installBlock(config),
 	);
@@ -189,50 +182,11 @@ export function applyBlock(
 	return `${before}${start}\n\n${content}\n\n${end}${after}`;
 }
 
-function codexMarketplace(config: KumoriConfig) {
-	return {
-		name: config.name,
-		interface: { displayName: config.displayName },
-		plugins: [
-			{
-				name: config.name,
-				source: { source: "local", path: `./${PLUGIN}` },
-				policy: config.codex.policy,
-				category: config.category,
-			},
-		],
-	};
-}
-
-function toolSummary(config: KumoriConfig) {
-	return config.tools.map((tool) => ({
-		name: tool.name,
-		description: tool.description,
-	}));
-}
-
-function skillSummary(config: KumoriConfig) {
-	return config.skills.map((skill) => ({
-		name: skill.name,
-		description: skill.description,
-	}));
-}
-
-function pluginMetadata(config: KumoriConfig) {
-	return {
-		repoProfile: "agent-plugin-companion",
-		companionOf: "kumori",
-		grammar: "image + style in → sticker out. No prompts.",
-		tools: toolSummary(config),
-		oauthScopes: config.oauthScopes,
-		skills: skillSummary(config),
-		auth: config.auth.note,
-		mcp: {
-			id: config.mcp.id,
-			url: config.mcp.url,
-			transport: config.mcp.transport,
-		},
-	};
+function toolTable(config: KumoriConfig): string {
+	const rows = config.tools.map(
+		({ name, description }) => `| \`${name}\` | ${description} |`,
+	);
+	return ["| Tool | What it does |", "| --- | --- |", ...rows].join("\n");
 }
 
 function clientFilename(id: ConnectClientId) {

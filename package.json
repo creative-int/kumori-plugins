@@ -23,7 +23,8 @@
 		"stickers",
 		"image-transformation",
 		"die-cut",
-		"agent-plugins"
+		"camera",
+		"ai"
 	],
 	"homepage": "https://kumori.camera",
 	"license": "MIT",
@@ -44,7 +45,11 @@
 	},
 	"devDependencies": {
 		"@types/node": "^22.15.0",
-		"typescript": "^5.9.3"
+		"ajv": "^8.20.0",
+		"ajv-formats": "^3.0.1",
+		"smol-toml": "^1.9.1",
+		"typescript": "^5.9.3",
+		"yaml": "^2.9.1"
 	},
 	"packageManager": "pnpm@10.28.2",
 	"engines": {

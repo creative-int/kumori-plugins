@@ -37,7 +37,7 @@ test("the grammar is stated, not prompted", () => {
 	const generate = kumori.tools.find(
 		(tool) => tool.name === "kumori_generate_image",
 	);
-	assert.match(generate?.description ?? "", /No prompt/);
+	assert.match(generate?.description ?? "", /no prompt/i);
 });
 
 test("portable manifest and MCP config agree with the config", () => {
