@@ -9,7 +9,7 @@ and get a die-cut sticker back — there is no prompt anywhere in the grammar.
 
 - product: [kumori.camera](https://kumori.camera)
 - docs: [docs.kumori.camera](https://docs.kumori.camera)
-- endpoint: `https://mcp.kumori.camera/` (Streamable HTTP, kumori-owned OAuth)
+- endpoint: `https://mcp.kumori.camera/mcp` (Streamable HTTP, kumori-owned OAuth)
 
 ## What's inside
 
@@ -47,7 +47,7 @@ Copy this kumori setup to `~/.codex/config.toml`. OAuth-capable clients authoriz
 
 ```toml
 [mcp_servers.kumori]
-url = "https://mcp.kumori.camera/"
+url = "https://mcp.kumori.camera/mcp"
 ```
 
 ### Claude Code
@@ -55,7 +55,7 @@ url = "https://mcp.kumori.camera/"
 Copy this kumori setup to `your Claude Code MCP setup`. OAuth-capable clients authorize on first use; call `kumori_get_info` after connecting.
 
 ```sh
-claude mcp add --scope user --transport http kumori 'https://mcp.kumori.camera/'
+claude mcp add --scope user --transport http kumori 'https://mcp.kumori.camera/mcp'
 ```
 
 ### Cursor
@@ -67,7 +67,7 @@ Copy this kumori setup to `~/.cursor/mcp.json`. OAuth-capable clients authorize 
   "mcpServers": {
     "kumori": {
       "type": "http",
-      "url": "https://mcp.kumori.camera/"
+      "url": "https://mcp.kumori.camera/mcp"
     }
   }
 }
@@ -81,7 +81,7 @@ Copy this kumori setup to `~/.codeium/windsurf/mcp_config.json`. OAuth-capable c
 {
   "mcpServers": {
     "kumori": {
-      "serverUrl": "https://mcp.kumori.camera/"
+      "serverUrl": "https://mcp.kumori.camera/mcp"
     }
   }
 }
@@ -96,7 +96,7 @@ Copy this kumori setup to `.vscode/mcp.json`. OAuth-capable clients authorize on
   "servers": {
     "kumori": {
       "type": "http",
-      "url": "https://mcp.kumori.camera/"
+      "url": "https://mcp.kumori.camera/mcp"
     }
   }
 }
@@ -109,7 +109,7 @@ For any MCP client that speaks Streamable HTTP with OAuth. Probe the endpoint an
 ```sh
 # The endpoint requires OAuth end to end - even initialize answers 401
 # until the client authorizes. Probe the server and its OAuth metadata:
-curl --fail-with-body --silent --show-error 'https://mcp.kumori.camera/'
+curl --fail-with-body --silent --show-error 'https://mcp.kumori.camera/mcp'
 curl --fail-with-body --silent --show-error 'https://mcp.kumori.camera/.well-known/oauth-protected-resource'
 ```
 
@@ -164,6 +164,28 @@ Every install path converges on the same remote MCP server and kumori-owned OAut
 Each generation spends one credit; failed generations refund automatically.
 
 <!-- AUTO-GENERATED:INSTALL END -->
+
+### Set up before version 0.1.1?
+
+The address used to be the server's root. It is now
+`https://mcp.kumori.camera/mcp`, the one that sign-in is tied to. The change
+does not arrive by itself, so take the step for your setup.
+
+- **Claude Code plugin.** Run `claude plugin marketplace update kumori`, then
+  `claude plugin update kumori@kumori`. Restart Claude Code and sign in with
+  `claude mcp login plugin:kumori:kumori`.
+- **Claude Code, added by command.** Run
+  `claude mcp remove --scope user kumori`, then
+  `claude mcp add --scope user --transport http kumori https://mcp.kumori.camera/mcp`,
+  and sign in with `claude mcp login kumori`. If you use the plugin as well, only
+  remove the old entry.
+- **Codex plugin.** Run `codex plugin marketplace upgrade kumori`, then
+  `codex mcp login kumori`.
+- **Cursor plugin.** Remove kumori in Cursor's plugin settings, add it again as
+  above, and sign in when Cursor asks.
+- **Only the skill.** Run `npx skills update`.
+- **A snippet in a settings file.** Replace the address there, then sign in
+  again when your client asks.
 
 ## Development
 

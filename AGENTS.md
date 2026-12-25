@@ -40,7 +40,8 @@ CI runs `check:generated` and fails on drift. Never hand-edit generated files.
 
 - v0: portable Agent Plugins core, six client setups, three plugin-system
   manifests, `.mcp.json`, `server.json`, and one sticker skill.
-- Live origin: `https://mcp.kumori.camera/` (POST / is the MCP endpoint).
+- Live endpoint: `https://mcp.kumori.camera/mcp` (POST). OAuth clients compare
+  this address with the `resource` in the server's metadata, so never shorten it.
 - The server source lives in the kumori monorepo (`apps/mcp`); this repo is
   distribution only — no product runtime surface.
 
