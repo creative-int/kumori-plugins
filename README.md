@@ -175,12 +175,17 @@ does not arrive by itself, so take the step for your setup.
   `claude plugin update kumori@kumori`. Restart Claude Code and sign in with
   `claude mcp login plugin:kumori:kumori`.
 - **Claude Code, added by command.** Run
-  `claude mcp remove --scope user kumori`, then the command above, and sign in
-  with `claude mcp login kumori`. If you use the plugin as well, only remove the
-  old entry.
-- **Codex plugin.** Run `codex plugin marketplace upgrade`.
+  `claude mcp remove --scope user kumori`, then
+  `claude mcp add --scope user --transport http kumori https://mcp.kumori.camera/mcp`,
+  and sign in with `claude mcp login kumori`. If you use the plugin as well, only
+  remove the old entry.
+- **Codex plugin.** Run `codex plugin marketplace upgrade kumori`, then
+  `codex mcp login kumori`.
+- **Cursor plugin.** Remove kumori in Cursor's plugin settings, add it again as
+  above, and sign in when Cursor asks.
 - **Only the skill.** Run `npx skills update`.
-- **A snippet in a settings file.** Replace the address there.
+- **A snippet in a settings file.** Replace the address there, then sign in
+  again when your client asks.
 
 ## Development
 
